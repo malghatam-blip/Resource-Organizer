@@ -11,7 +11,6 @@ import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.world.level.validation.DirectoryValidator;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -47,7 +46,7 @@ public final class NestedPackRepositorySource implements RepositorySource {
                 .filter(path -> !Files.isRegularFile(path.resolve("pack.mcmeta")))
                 .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)))
                 .forEach(folder -> scanContainer(folder, result, 1));
-        } catch (IOException | UncheckedIOException | SecurityException exception) {
+        } catch (IOException | RuntimeException exception) {
             System.err.println("[Resource Organizer] Could not scan nested packs: " + exception.getMessage());
         }
     }
@@ -61,7 +60,7 @@ public final class NestedPackRepositorySource implements RepositorySource {
             FolderRepositorySource.discoverPacks(folder, validator, (packPath, resources) -> {
                 Path normalized = packPath.toAbsolutePath().normalize();
                 if (!normalized.startsWith(root) || Files.isSymbolicLink(normalized)
-                    || normalized.getFileName().toString().startsWith(".")
+                    || hasHiddenSegment(normalized)
                     || !PackFolderIndex.isSafeChildOrRoot(root, normalized)) return;
 
                 String relative = root.relativize(normalized).toString()
@@ -98,5 +97,13 @@ public final class NestedPackRepositorySource implements RepositorySource {
             System.err.println("[Resource Organizer] Could not scan folder "
                 + folder + ": " + exception.getMessage());
         }
+    }
+
+    private boolean hasHiddenSegment(Path path) {
+        Path relative = root.relativize(path);
+        for (Path segment : relative) {
+            if (segment.toString().startsWith(".")) return true;
+        }
+        return false;
     }
 }
