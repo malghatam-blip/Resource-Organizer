@@ -250,7 +250,7 @@ public final class OrganizerScreen extends Screen {
 
     private record FolderBounds(int x, int y, int width, int height) {
         boolean contains(double mouseX, double mouseY) {
-            return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
+            return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
         }
     }
 
