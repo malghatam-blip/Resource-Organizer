@@ -8,47 +8,48 @@ A client-side Fabric mod for Minecraft Java 26.3 that adds folder-oriented resou
 - Fabric Loader: 0.20.1
 - Fabric API: 0.169.0+26.3
 - Java: 25
-- Gradle: 9.6.0
+- Gradle: 9.8.0
 - Fabric Loom: 1.19-SNAPSHOT
 
-These versions are configured in the project and must be confirmed by the CI build before a release is considered install-ready.
+## Implemented in the current development build
 
-## Current implementation milestone
-
-- Adds a **Folders** entry point to the vanilla resource-pack selection screen.
-- Browses real directories beneath `resourcepacks/`.
-- Creates folders and navigates into and out of subfolders.
-- Renames folders with path validation.
-- Cycles through 13 persistent folder color labels.
+- Adds a **Folders** button to the vanilla resource-pack selection screen.
+- Browses folders under the resource-pack directory and supports nested navigation.
+- Creates folders and immediately opens rename mode.
+- Renames folders with validation and an atomic-move fallback.
+- Provides confirmation before recursively deleting a folder.
+- Stores 13 folder color labels and displays the selected label.
 - Sorts folders by name ascending/descending and modification date newest/oldest.
-- Provides persistent option toggles for Hide Defaults, Hide Pack Warnings, and Search in Folders.
-- Stores settings in `.minecraft/config/resource-organizer.properties`.
+- Counts direct-child directory packs containing `pack.mcmeta` and direct-child ZIP packs.
+- Provides persistent option settings for Hide Defaults, Hide Pack Warnings, and Search in Folders.
+- Handles malformed settings values without crashing.
+- Filters symbolic-link folders and validates paths stay within the resource-pack root.
 
-## Not implemented yet
+## Still not implemented
 
-The following requested features are still planned and are not advertised as working:
+These features from the requested specification are not yet connected to Minecraft's actual resource-pack repository/list:
 
-- Detecting and displaying nested resource packs in the vanilla Available/Selected lists.
-- Enable All / Disable All for packs directly inside a folder.
-- Drag-and-drop pack movement and Shift-click activation.
-- Folder deletion with confirmation and safe handling of non-empty folders.
-- Applying Hide Defaults, Hide Pack Warnings, and recursive Search to the vanilla pack list.
-- Full context-menu integration matching the supplied screenshots.
+- Displaying nested packs inside vanilla Available/Selected lists.
+- Enable All / Disable All for packs in a folder.
+- Drag-and-drop pack movement, ghost preview, folder hover highlight, and dropping on Back.
+- Shift-left-click activation.
+- Applying Hide Defaults and Hide Pack Warnings to the vanilla pack list.
+- Recursive search through pack names inside folders.
+- A full right-click context menu with all folder actions and actual colored folder rendering.
+- Resourcify and Essential compatibility testing.
+
+Folder browsing and file management are a separate screen at this stage; the above list controls activation and visual integration with Minecraft's pack-selection UI, and must not be assumed to work yet.
 
 ## Build
 
-Use JDK 25 and run:
+Use JDK 25 and Gradle 9.8.0:
 
 ```bash
 gradle build
 ```
 
-The output JAR is written to `build/libs/`. GitHub Actions attempts this build on every push and pull request and uploads the JAR as an artifact if successful.
+The output JAR is written to `build/libs/`. GitHub Actions builds on every push and pull request and uploads the JAR if compilation succeeds.
 
-## Install
+## Install status
 
-Do not treat the JAR as ready for gameplay until the GitHub Actions build passes and the mod has been tested in a clean Minecraft 26.3 Fabric instance.
-
-## Safety
-
-Folder creation and rename operations are restricted to the resource-pack directory. No files are uploaded or sent anywhere.
+Do not install this development build into a main game instance yet. A successful CI build verifies compilation only; a clean Minecraft 26.3 client launch and interaction test are still required.
