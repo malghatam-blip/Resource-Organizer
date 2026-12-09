@@ -229,6 +229,7 @@ public final class OrganizerScreen extends Screen {
             } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
                 Files.move(source, destination);
             }
+            config.moveFolderSettings(source, destination);
             if (current.startsWith(source)) current = destination.resolve(source.relativize(current)).normalize();
             refreshUi();
         } catch (IOException exception) {
@@ -429,6 +430,7 @@ public final class OrganizerScreen extends Screen {
                 } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
                     Files.move(target, destination);
                 }
+                owner.config.moveFolderSettings(target, destination);
                 Minecraft.getInstance().gui.setScreen(owner);
                 owner.refreshUi();
             } catch (IOException exception) {
@@ -459,6 +461,7 @@ public final class OrganizerScreen extends Screen {
             if (!owner.isInsideRoot(target) || Files.isSymbolicLink(target)) return;
             try (Stream<Path> walk = Files.walk(target)) {
                 for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
+                owner.config.removeFolderSettings(target);
                 Minecraft.getInstance().gui.setScreen(owner);
                 owner.refreshUi();
             } catch (IOException exception) {
