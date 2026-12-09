@@ -32,7 +32,7 @@ A client-side Fabric mod for Minecraft Java 26.2 that organizes resource packs i
 
 ## Compatibility status
 
-The mod uses Fabric screen events and optional mixins; it does not require Resourcify or Essential as hard dependencies. However, **Resourcify and Essential have not yet been runtime-tested together with this branch**. A clean Minecraft 26.2 launch and interaction test with each mod, then both together, is still required before declaring compatibility.
+The mod uses Fabric screen events and targeted mixins; it does not require Resourcify or Essential as hard dependencies. However, **Resourcify and Essential have not yet been runtime-tested together with this branch**. A clean Minecraft 26.2 launch and interaction test with each mod, then both together, is still required before declaring compatibility.
 
 ## Build and tests
 
