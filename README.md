@@ -1,15 +1,15 @@
 # Resource Organizer
 
-A client-side Fabric mod for Minecraft Java 26.3 that adds folder-oriented resource-pack organization tools.
+A client-side Fabric mod for Minecraft Java 26.2 that adds folder-oriented resource-pack organization tools.
 
 ## Target toolchain
 
-- Minecraft Java: 26.3
-- Fabric Loader: 0.20.1
-- Fabric API: 0.169.0+26.3
+- Minecraft Java: 26.2
+- Fabric Loader: 0.19.3
+- Fabric API: 0.161.1+26.2
 - Java: 25
-- Gradle: 9.8.0
-- Fabric Loom: 1.19-SNAPSHOT
+- Gradle: 9.5.1
+- Fabric Loom: 1.17-SNAPSHOT
 
 ## Implemented in the current development build
 
@@ -42,7 +42,7 @@ Folder browsing and file management are a separate screen at this stage; the abo
 
 ## Build
 
-Use JDK 25 and Gradle 9.8.0:
+Use JDK 25 and Gradle 9.5.1:
 
 ```bash
 gradle build
@@ -52,4 +52,4 @@ The output JAR is written to `build/libs/`. GitHub Actions builds on every push 
 
 ## Install status
 
-Do not install this development build into a main game instance yet. A successful CI build verifies compilation only; a clean Minecraft 26.3 client launch and interaction test are still required.
+Do not install this development build into a main game instance yet. A successful CI build verifies compilation only; a clean Minecraft 26.2 client launch and interaction test are still required.
