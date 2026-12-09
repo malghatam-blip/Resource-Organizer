@@ -293,7 +293,7 @@ public final class OrganizerScreen extends Screen {
         List<String> rewritten = PackFolderIndex.rewriteNestedPackIds(selectedBeforeMove, root, source, destination)
             .stream().filter(available::contains).toList();
         repository.setSelected(rewritten);
-        Minecraft.getInstance().reloadResourcePacks();
+        if (!rewritten.equals(selectedBeforeMove)) Minecraft.getInstance().reloadResourcePacks();
     }
 
     private void enableAllPacks() {
