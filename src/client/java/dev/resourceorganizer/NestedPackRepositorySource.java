@@ -36,8 +36,15 @@ public final class NestedPackRepositorySource implements RepositorySource {
 
     @Override
     public void loadPacks(Consumer<Pack> result) {
-        if (!Files.isDirectory(root) || Files.isSymbolicLink(root)
-            || !PackFolderIndex.isSafeChildOrRoot(root, root)) return;
+        if (Files.isSymbolicLink(root)) return;
+        try {
+            Files.createDirectories(root);
+            if (!Files.isDirectory(root) || !PackFolderIndex.isSafeChildOrRoot(root, root)) return;
+        } catch (IOException | RuntimeException exception) {
+            System.err.println("[Resource Organizer] Could not prepare resource-pack folder: "
+                + exception.getMessage());
+            return;
+        }
 
         try (Stream<Path> entries = Files.list(root)) {
             entries.filter(Files::isDirectory)
