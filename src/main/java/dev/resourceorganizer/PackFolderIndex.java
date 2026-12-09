@@ -170,7 +170,9 @@ final class PackFolderIndex {
     static boolean isSafeSingleSegment(String value) {
         if (value == null || value.isBlank() || value.equals(".") || value.equals("..")
             || value.contains("/") || value.contains("\\") || value.indexOf('\0') >= 0
-            || value.indexOf(':') >= 0 || value.startsWith(".")) return false;
+            || value.indexOf(':') >= 0 || value.startsWith(".")
+            || value.endsWith(".") || value.endsWith(" ")
+            || value.chars().anyMatch(Character::isISOControl)) return false;
         try {
             Path segment = Path.of(value);
             return segment.getRoot() == null && !segment.isAbsolute()
