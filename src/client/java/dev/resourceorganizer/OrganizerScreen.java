@@ -21,6 +21,7 @@ public final class OrganizerScreen extends Screen {
     private final OrganizerConfig config;
     private Path current;
     private EditBox search;
+    private String searchQuery = "";
     private List<Path> folders = List.of();
 
     public OrganizerScreen(Screen parent, Path resourcePackDirectory) {
@@ -28,6 +29,9 @@ public final class OrganizerScreen extends Screen {
         this.parent = parent;
         this.root = resourcePackDirectory.toAbsolutePath().normalize();
         this.current = root;
+        try { Files.createDirectories(root); } catch (IOException exception) {
+            System.err.println("[Resource Organizer] Could not create resource-pack directory: " + exception.getMessage());
+        }
         this.config = new OrganizerConfig(Minecraft.getInstance().gameDirectory.toPath());
     }
 
@@ -36,7 +40,11 @@ public final class OrganizerScreen extends Screen {
         int left = Math.max(12, (width - 390) / 2);
         search = new EditBox(font, left, 34, 210, 20, Component.literal("Search folders"));
         search.setHint(Component.literal("Search folders..."));
+        search.setValue(searchQuery);
+        search.setResponder(value -> searchQuery = value);
         addRenderableWidget(search);
+        addRenderableWidget(Button.builder(Component.literal("Search"), b -> refreshUi())
+            .bounds(left + 174, 60, 64, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Sort: " + config.sortLabel()), b -> cycleSort())
             .bounds(left + 246, 34, 144, 20).build());
         addRenderableWidget(Button.builder(Component.literal("+ New Folder"), b -> createFolder())
@@ -67,10 +75,10 @@ public final class OrganizerScreen extends Screen {
     }
 
     private void refreshFolders() {
-        if (!Files.isDirectory(current)) {
+        if (!Files.isDirectory(current) || !current.toAbsolutePath().normalize().startsWith(root)) {
             current = root;
         }
-        String query = search == null ? "" : search.getValue().trim().toLowerCase(Locale.ROOT);
+        String query = searchQuery.trim().toLowerCase(Locale.ROOT);
         try (Stream<Path> stream = Files.list(current)) {
             Comparator<Path> comparator = switch (config.sortMode()) {
                 case "NAME_DESC" -> Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT), Comparator.reverseOrder());
