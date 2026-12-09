@@ -44,7 +44,7 @@ public final class OrganizerScreen extends Screen {
         try { Files.createDirectories(root); } catch (IOException exception) {
             System.err.println("[Resource Organizer] Could not create resource-pack directory: " + exception.getMessage());
         }
-        this.config = new OrganizerConfig(Minecraft.getInstance().gameDirectory.toPath());
+        this.config = OrganizerConfig.getInstance();
     }
 
     @Override
