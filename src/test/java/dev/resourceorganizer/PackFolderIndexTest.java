@@ -139,6 +139,34 @@ class PackFolderIndexTest {
         assertFalse(PackFolderIndex.isSafeSingleSegment("../outside"));
         assertFalse(PackFolderIndex.isSafeSingleSegment("folder\\child"));
         assertTrue(PackFolderIndex.isSafeSingleSegment("Blue Packs"));
+        assertFalse(PackFolderIndex.isSafeSingleSegment(".hidden"));
+        assertFalse(PackFolderIndex.isSafeSingleSegment("trailing."));
+    }
+
+
+    @Test
+    void handlesNullQueriesAndNullPathsSafely() throws IOException {
+        Path root = Files.createDirectory(temporaryDirectory.resolve("resourcepacks"));
+        Path folder = Files.createDirectory(root.resolve("Visible"));
+
+        assertEquals(List.of(folder), PackFolderIndex.findFolders(root, root, null, false, null));
+        assertTrue(PackFolderIndex.allFolders(null).isEmpty());
+        assertEquals(0, PackFolderIndex.countPacks(null, true));
+        assertFalse(PackFolderIndex.isSafeChildOrRoot(null, root));
+        assertFalse(PackFolderIndex.isSafeChildOrRoot(root, null));
+    }
+
+    @Test
+    void countsPacksAtTheMaximumSupportedDepth() throws IOException {
+        Path root = Files.createDirectory(temporaryDirectory.resolve("resourcepacks"));
+        Path deepest = root;
+        for (int i = 0; i < 32; i++) {
+            deepest = Files.createDirectory(deepest.resolve("level-" + i));
+        }
+        Files.writeString(deepest.resolve("deep-pack.zip"), "test");
+
+        assertEquals(1, PackFolderIndex.countPacks(root, true));
+        assertTrue(PackFolderIndex.findFolders(root, root, "deep-pack", true, "NAME_ASC").contains(deepest));
     }
 
     @Test
