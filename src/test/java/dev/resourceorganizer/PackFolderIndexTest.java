@@ -73,6 +73,25 @@ class PackFolderIndexTest {
         assertEquals("Category", matches.getFirst().getFileName().toString());
     }
 
+
+    @Test
+    void rewritesSelectedNestedPackIdsAfterFolderMove() {
+        Path root = temporaryDirectory.resolve("resourcepacks");
+        Path source = root.resolve("OldCategory");
+        Path destination = root.resolve("NewCategory");
+        List<String> selected = List.of(
+            "resource-organizer/OldCategory/pack.zip",
+            "resource-organizer/OldCategory/Nested/other.zip",
+            "resource-organizer/Unchanged/pack.zip"
+        );
+
+        assertEquals(List.of(
+            "resource-organizer/NewCategory/pack.zip",
+            "resource-organizer/NewCategory/Nested/other.zip",
+            "resource-organizer/Unchanged/pack.zip"
+        ), PackFolderIndex.rewriteNestedPackIds(selected, root, source, destination));
+    }
+
     @Test
     void ignoresHiddenFolders() throws IOException {
         Path root = Files.createDirectory(temporaryDirectory.resolve("resourcepacks"));
