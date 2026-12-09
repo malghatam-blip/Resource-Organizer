@@ -98,7 +98,9 @@ final class PackManagerScreen extends Screen {
             if (!id.startsWith(ID_PREFIX)) continue;
             String relative = id.substring(ID_PREFIX.length()).replace('/', java.io.File.separatorChar);
             Path path = root.resolve(relative).toAbsolutePath().normalize();
-            if (!path.startsWith(root) || !Files.exists(path) || Files.isSymbolicLink(path)) continue;
+            if (path.equals(root) || !path.startsWith(root)
+                || !Files.exists(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                || Files.isSymbolicLink(path) || !safePath(path)) continue;
             found.add(new PackEntry(id, path, pack.isRequired()));
         }
         found.sort(Comparator.comparing(entry -> entry.path.toString().toLowerCase(Locale.ROOT)));
@@ -469,7 +471,7 @@ final class PackManagerScreen extends Screen {
 
         private void confirmDelete() {
             PackEntry entry = packs.stream().filter(item -> item.path.equals(target)).findFirst().orElse(null);
-            if (entry == null || entry.required || !safePath(target)) return;
+            if (entry == null || entry.required || !safePath(target) || Files.isSymbolicLink(target)) return;
             List<String> selectedBeforeDelete = new ArrayList<>(
                 Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
             );
