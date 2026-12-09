@@ -1,7 +1,8 @@
 package dev.resourceorganizer;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -185,40 +186,40 @@ final class PackManagerScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         Path pack = packAt(mouseX, mouseY);
-        if (button == 1 && pack != null) {
+        if (event.isRight() && pack != null) {
             Minecraft.getInstance().gui.setScreen(new PackContextMenu(this, pack));
             return true;
         }
-        if (button == 0 && pack != null && hasShiftDown()) {
+        if (event.isLeft() && pack != null && event.hasShiftDown()) {
             togglePack(pack);
             return true;
         }
-        if (button == 0 && pack != null) {
+        if (event.isLeft() && pack != null) {
             dragCandidate = pack;
-            dragStartX = mouseX;
-            dragStartY = mouseY;
+            dragStartX = event.x();
+            dragStartY = event.y();
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (button == 0 && dragCandidate != null) {
-            if (draggedPack == null && Math.hypot(mouseX - dragStartX, mouseY - dragStartY) >= 5.0) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (event.isLeft() && dragCandidate != null) {
+            if (draggedPack == null && Math.hypot(event.x() - dragStartX, event.y() - dragStartY) >= 5.0) {
                 draggedPack = dragCandidate;
             }
             if (draggedPack != null) {
-                dropTarget = folderAt(mouseX, mouseY);
+                dropTarget = folderAt(event.x(), event.y());
                 return true;
             }
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (button == 0 && dragCandidate != null) {
             boolean wasDragging = draggedPack != null;
             Path source = draggedPack;
@@ -232,14 +233,14 @@ final class PackManagerScreen extends Screen {
             }
             if (wasDragging) return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawString(font, "Nested resource packs", 12, 34, 0xFFFFFFFF, false);
-        graphics.drawString(font, "Folders — drop a pack here to move it", Math.max(140, width / 2 + 6), 34, 0xFFB8BEC8, false);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        graphics.text(font, "Nested resource packs", 12, 34, 0xFFFFFFFF);
+        graphics.text(font, "Folders — drop a pack here to move it", Math.max(140, width / 2 + 6), 34, 0xFFB8BEC8);
         for (Map.Entry<Path, Rect> entry : folderRects.entrySet()) {
             Rect rect = entry.getValue();
             int color = 0xFF65D68A;
@@ -255,7 +256,7 @@ final class PackManagerScreen extends Screen {
             int boxWidth = Math.min(240, font.width(name) + 32);
             graphics.fill(mouseX + 10, mouseY + 10, mouseX + 10 + boxWidth, mouseY + 34, 0xEE20242B);
             graphics.fill(mouseX + 10, mouseY + 10, mouseX + 14, mouseY + 34, 0xFF65D68A);
-            graphics.drawString(font, "▣ " + name, mouseX + 20, mouseY + 18, 0xFFFFFFFF, false);
+            graphics.text(font, "▣ " + name, mouseX + 20, mouseY + 18, 0xFFFFFFFF);
         }
     }
 
