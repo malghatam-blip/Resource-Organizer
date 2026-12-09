@@ -5,6 +5,8 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -32,11 +34,14 @@ final class PackFolderIndex {
         List<Path> candidates = recursive && !needle.isEmpty()
             ? searchFolders(start, needle)
             : directFolders(start);
+        Map<Path, Long> modifiedTimes = new HashMap<>();
         Comparator<Path> comparator = switch (sortMode == null ? "NAME_ASC" : sortMode) {
             case "NAME_DESC" -> Comparator.comparing(
                 p -> p.getFileName().toString().toLowerCase(Locale.ROOT), Comparator.reverseOrder());
-            case "NEWEST" -> Comparator.comparingLong(PackFolderIndex::modified).reversed();
-            case "OLDEST" -> Comparator.comparingLong(PackFolderIndex::modified);
+            case "NEWEST" -> Comparator.comparingLong(
+                (Path path) -> modifiedTimes.computeIfAbsent(path, PackFolderIndex::modified)).reversed();
+            case "OLDEST" -> Comparator.comparingLong(
+                (Path path) -> modifiedTimes.computeIfAbsent(path, PackFolderIndex::modified));
             default -> Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT));
         };
 
