@@ -103,29 +103,10 @@ final class PackManagerScreen extends Screen {
         found.sort(Comparator.comparing(entry -> entry.path.toString().toLowerCase()));
         packs = List.copyOf(found);
 
-        try (Stream<Path> walk = Files.walk(root, 32)) {
-            folders = walk.filter(path -> !path.equals(root))
-                .filter(Files::isDirectory)
-                .filter(path -> !Files.isSymbolicLink(path))
-                .filter(path -> !path.getFileName().toString().startsWith("."))
-                .filter(path -> !Files.exists(path.resolve("pack.mcmeta")))
-                .filter(path -> !insideDirectoryPack(path))
-                .filter(path -> safePath(path))
-                .sorted(Comparator.comparing(path -> root.relativize(path).toString().toLowerCase(Locale.ROOT)))
-                .toList();
-        } catch (IOException | SecurityException exception) {
-            folders = List.of();
-        }
-    }
-
-    private boolean insideDirectoryPack(Path candidate) {
-        Path parent = candidate.toAbsolutePath().normalize().getParent();
-        while (parent != null && parent.startsWith(root)) {
-            if (Files.isRegularFile(parent.resolve("pack.mcmeta"))) return true;
-            if (parent.equals(root)) break;
-            parent = parent.getParent();
-        }
-        return false;
+        folders = PackFolderIndex.allFolders(root).stream()
+            .filter(this::safePath)
+            .sorted(Comparator.comparing(path -> root.relativize(path).toString().toLowerCase(Locale.ROOT)))
+            .toList();
     }
 
     private boolean safePath(Path path) {
