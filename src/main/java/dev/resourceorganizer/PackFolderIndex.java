@@ -1,6 +1,7 @@
 package dev.resourceorganizer;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -23,12 +24,12 @@ final class PackFolderIndex {
         Path safeRoot = root.toAbsolutePath().normalize();
         Path safeCurrent = current.toAbsolutePath().normalize();
         String needle = query.trim().toLowerCase(Locale.ROOT);
-        Path start = recursive && !needle.isEmpty() ? safeRoot : safeCurrent;
+        Path start = safeCurrent;
         if (!isSafeChildOrRoot(safeRoot, start) || !Files.isDirectory(start)
             || Files.isSymbolicLink(start)) return List.of();
 
         List<Path> candidates = recursive && !needle.isEmpty()
-            ? allFolders(safeRoot)
+            ? allFolders(start)
             : directFolders(start);
         Comparator<Path> comparator = switch (sortMode) {
             case "NAME_DESC" -> Comparator.comparing(
@@ -40,7 +41,7 @@ final class PackFolderIndex {
 
         return candidates.stream()
             .filter(path -> recursive && !needle.isEmpty()
-                ? matchesFolderOrPack(path, safeRoot, needle)
+                ? matchesFolderOrPack(path, start, needle)
                 : path.getParent().equals(start) && (needle.isEmpty()
                     || path.getFileName().toString().toLowerCase(Locale.ROOT).contains(needle)))
             .sorted(comparator)
@@ -53,7 +54,7 @@ final class PackFolderIndex {
         List<Path> result = new ArrayList<>();
         try {
             collectFolders(safeRoot, safeRoot, 0, result);
-        } catch (IOException | SecurityException exception) {
+        } catch (IOException | UncheckedIOException | SecurityException exception) {
             return List.of();
         }
         return List.copyOf(result);
@@ -83,16 +84,23 @@ final class PackFolderIndex {
                 .filter(path -> !Files.isRegularFile(path.resolve("pack.mcmeta")))
                 .filter(path -> isSafeChildOrRoot(folder, path))
                 .toList();
-        } catch (IOException | SecurityException exception) {
+        } catch (IOException | UncheckedIOException | SecurityException exception) {
             return List.of();
         }
     }
 
     static List<String> rewriteNestedPackIds(List<String> selectedIds, Path root, Path source, Path destination) {
+        if (selectedIds == null) return List.of();
         Path normalizedRoot = root.toAbsolutePath().normalize();
-        String oldPrefix = "resource-organizer/" + normalizedRoot.relativize(source.toAbsolutePath().normalize())
+        Path normalizedSource = source.toAbsolutePath().normalize();
+        Path normalizedDestination = destination.toAbsolutePath().normalize();
+        if (normalizedSource.equals(normalizedRoot) || normalizedDestination.equals(normalizedRoot)
+            || !normalizedSource.startsWith(normalizedRoot) || !normalizedDestination.startsWith(normalizedRoot)) {
+            return List.copyOf(selectedIds);
+        }
+        String oldPrefix = "resource-organizer/" + normalizedRoot.relativize(normalizedSource)
             .toString().replace(java.io.File.separatorChar, '/');
-        String newPrefix = "resource-organizer/" + normalizedRoot.relativize(destination.toAbsolutePath().normalize())
+        String newPrefix = "resource-organizer/" + normalizedRoot.relativize(normalizedDestination)
             .toString().replace(java.io.File.separatorChar, '/');
         return selectedIds.stream().map(id -> {
             if (id.equals(oldPrefix)) return newPrefix;
@@ -105,7 +113,7 @@ final class PackFolderIndex {
         if (!Files.isDirectory(folder) || Files.isSymbolicLink(folder)) return 0;
         try {
             return countPacksIn(folder, recursive, 0);
-        } catch (IOException | SecurityException exception) {
+        } catch (IOException | UncheckedIOException | SecurityException exception) {
             return 0;
         }
     }
@@ -115,7 +123,7 @@ final class PackFolderIndex {
         int count = 0;
         try (Stream<Path> children = Files.list(folder)) {
             for (Path child : children.toList()) {
-                if (Files.isSymbolicLink(child)) continue;
+                if (Files.isSymbolicLink(child) || child.getFileName().toString().startsWith(".")) continue;
                 if (Files.isDirectory(child)) {
                     if (Files.isRegularFile(child.resolve("pack.mcmeta"))) {
                         count++;
@@ -153,7 +161,7 @@ final class PackFolderIndex {
                     return true;
                 }
             }
-        } catch (IOException | SecurityException exception) {
+        } catch (IOException | UncheckedIOException | SecurityException exception) {
             return false;
         }
         return false;
@@ -161,10 +169,12 @@ final class PackFolderIndex {
 
     static boolean isSafeSingleSegment(String value) {
         if (value == null || value.isBlank() || value.equals(".") || value.equals("..")
-            || value.contains("/") || value.contains("\\") || value.indexOf('\0') >= 0) return false;
+            || value.contains("/") || value.contains("\\") || value.indexOf('\0') >= 0
+            || value.indexOf(':') >= 0) return false;
         try {
             Path segment = Path.of(value);
-            return !segment.isAbsolute() && segment.getNameCount() == 1;
+            return segment.getRoot() == null && !segment.isAbsolute()
+                && segment.getNameCount() == 1 && segment.toString().equals(value);
         } catch (java.nio.file.InvalidPathException exception) {
             return false;
         }
