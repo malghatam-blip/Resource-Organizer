@@ -52,17 +52,19 @@ public final class OrganizerScreen extends Screen {
 
     @Override
     protected void init() {
-        int rowWidth = Math.max(240, Math.min(390, width - 16));
+        boolean compact = width < 360;
+        int rowWidth = Math.max(1, Math.min(390, width - 16));
         int left = Math.max(8, (width - rowWidth) / 2);
-        int searchWidth = Math.max(90, rowWidth - 148);
+        int sortWidth = compact ? 96 : 140;
+        int searchWidth = Math.max(60, rowWidth - sortWidth - 4);
 
         search = new EditBox(font, left, 34, searchWidth, 20, Component.literal("Search folders"));
         search.setHint(Component.literal("Search folders and packs..."));
         search.setValue(searchQuery);
         search.setResponder(value -> searchQuery = value);
         addRenderableWidget(search);
-        addRenderableWidget(Button.builder(Component.literal("Sort: " + config.sortLabel()), b -> cycleSort())
-            .bounds(left + rowWidth - 140, 34, 140, 20).build());
+        addRenderableWidget(Button.builder(Component.literal(compact ? "Sort" : "Sort: " + config.sortLabel()), b -> cycleSort())
+            .bounds(left + rowWidth - sortWidth, 34, sortWidth, 20).build());
 
         int controlsY = 60;
         int gap = 4;
@@ -77,7 +79,7 @@ public final class OrganizerScreen extends Screen {
             .bounds(controlsLeft + createWidth + gap, controlsY, backWidth, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Options"), b -> openOptions())
             .bounds(controlsLeft + createWidth + backWidth + gap * 2, controlsY, optionsWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Search"), b -> {
+        addRenderableWidget(Button.builder(Component.literal(compact ? "Go" : "Search"), b -> {
             scrollOffset = 0;
             refreshUi();
         }).bounds(controlsLeft + createWidth + backWidth + optionsWidth + gap * 3,
@@ -86,11 +88,11 @@ public final class OrganizerScreen extends Screen {
         int actionY = 84;
         int actionGap = 4;
         int actionWidth = (rowWidth - actionGap * 3) / 4;
-        addRenderableWidget(Button.builder(Component.literal("Enable All"), b -> enableAllPacks())
+        addRenderableWidget(Button.builder(Component.literal(compact ? "On" : "Enable All"), b -> enableAllPacks())
             .bounds(left, actionY, actionWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Disable All"), b -> disableAllPacks())
+        addRenderableWidget(Button.builder(Component.literal(compact ? "Off" : "Disable All"), b -> disableAllPacks())
             .bounds(left + actionWidth + actionGap, actionY, actionWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> refreshPackRepository())
+        addRenderableWidget(Button.builder(Component.literal(compact ? "Reload" : "Refresh"), b -> refreshPackRepository())
             .bounds(left + (actionWidth + actionGap) * 2, actionY, actionWidth, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Packs"), b ->
                 Minecraft.getInstance().gui.setScreen(new PackManagerScreen(this, root)))
@@ -104,7 +106,6 @@ public final class OrganizerScreen extends Screen {
         int maxScroll = Math.max(0, folders.size() - visibleRows);
         scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
 
-        boolean compact = width < 360;
         int folderWidth = compact ? Math.max(64, rowWidth - 94) : Math.max(80, rowWidth - 170);
         int colorButtonWidth = compact ? 24 : 48;
         int renameButtonWidth = compact ? 24 : 52;
