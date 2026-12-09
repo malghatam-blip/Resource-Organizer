@@ -414,7 +414,7 @@ final class PackManagerScreen extends Screen {
             nameField = new EditBox(font, width / 2 - 110, height / 2 - 12, 220, 20, Component.literal("Pack name"));
             boolean zipPack = Files.isRegularFile(target)
                 && target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip");
-            nameField.setMaxLength(zipPack ? 251 : 255);
+            nameField.setMaxLength(255);
             nameField.setValue(target.getFileName().toString());
             addRenderableWidget(nameField);
             addRenderableWidget(Button.builder(Component.literal("Save"), b -> save())
@@ -435,12 +435,13 @@ final class PackManagerScreen extends Screen {
                     ? value.substring(0, value.length() - 4) + ".zip"
                     : value + ".zip";
             }
+            if (value.length() > 255) return;
             Path destination = target.resolveSibling(value).toAbsolutePath().normalize();
             if (!destination.startsWith(root) || destination.equals(target)
                 || Files.exists(destination, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
             List<String> oldSelection = new ArrayList<>(Minecraft.getInstance().getResourcePackRepository().getSelectedIds());
             try {
-                Files.move(target, destination);
+                Files.move(target, destination, StandardCopyOption.ATOMIC_MOVE);
                 var repository = Minecraft.getInstance().getResourcePackRepository();
                 repository.reload();
                 Set<String> available = repository.getAvailablePacks().stream()
