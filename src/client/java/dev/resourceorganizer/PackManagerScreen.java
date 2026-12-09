@@ -100,7 +100,24 @@ final class PackManagerScreen extends Screen {
             String id = pack.getId();
             if (!id.startsWith(ID_PREFIX)) continue;
             String relative = id.substring(ID_PREFIX.length()).replace('/', java.io.File.separatorChar);
-            Path path = root.resolve(relative).toAbsolutePath().normalize();
+            Path relativePath;
+            Path path;
+            try {
+                relativePath = Path.of(relative);
+                if (relative.isBlank() || relativePath.isAbsolute() || relativePath.getNameCount() == 0) continue;
+                boolean unsafeSegment = false;
+                for (Path segment : relativePath) {
+                    String name = segment.toString();
+                    if (name.isBlank() || name.equals(".") || name.equals("..") || name.startsWith(".")) {
+                        unsafeSegment = true;
+                        break;
+                    }
+                }
+                if (unsafeSegment) continue;
+                path = root.resolve(relativePath).toAbsolutePath().normalize();
+            } catch (java.nio.file.InvalidPathException | SecurityException exception) {
+                continue;
+            }
             if (path.equals(root) || !path.startsWith(root)
                 || !Files.exists(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)
                 || Files.isSymbolicLink(path) || !safePath(path)) continue;
