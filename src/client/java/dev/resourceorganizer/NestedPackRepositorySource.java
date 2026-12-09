@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -41,7 +42,7 @@ public final class NestedPackRepositorySource implements RepositorySource {
             entries.filter(Files::isDirectory)
                 .filter(path -> !Files.isSymbolicLink(path))
                 .filter(path -> !Files.exists(path.resolve("pack.mcmeta")))
-                .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase()))
+                .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)))
                 .forEach(folder -> scanContainer(folder, result, 1));
         } catch (IOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Could not scan nested packs: " + exception.getMessage());
