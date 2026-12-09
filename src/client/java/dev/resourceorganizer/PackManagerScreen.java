@@ -415,7 +415,7 @@ final class PackManagerScreen extends Screen {
             if (entry == null || entry.required || !safePath(target)) return;
             String value = nameField.getValue().trim();
             if (value.isBlank() || value.equals(".") || value.equals("..")
-                || value.contains("/") || value.contains("\\\\")) return;
+                || value.contains("/") || value.contains("\\")) return;
             if (Files.isRegularFile(target) && target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")
                 && !value.toLowerCase(Locale.ROOT).endsWith(".zip")) value += ".zip";
             Path destination = target.resolveSibling(value).toAbsolutePath().normalize();
@@ -492,4 +492,5 @@ final class PackManagerScreen extends Screen {
         @Override
         public void onClose() { Minecraft.getInstance().gui.setScreen(returnScreen); }
     }
-}\n}\n
+}
+}
