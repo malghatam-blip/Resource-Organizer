@@ -56,8 +56,7 @@ public final class OrganizerScreen extends Screen {
         int backWidth = rowWidth * 22 / 100;
         int optionsWidth = rowWidth * 24 / 100;
         int searchButtonWidth = rowWidth - createWidth - backWidth - optionsWidth - gap * 3;
-        int controlsWidth = rowWidth;
-        int controlsLeft = left + Math.max(0, (rowWidth - controlsWidth) / 2);
+        int controlsLeft = left;
         addRenderableWidget(Button.builder(Component.literal("+ Folder"), b -> createFolder())
             .bounds(controlsLeft, controlsY, createWidth, 20).build());
         addRenderableWidget(Button.builder(Component.literal("← Back"), b -> goBack())
@@ -83,7 +82,7 @@ public final class OrganizerScreen extends Screen {
         for (int i = scrollOffset; i < folders.size() && i < scrollOffset + visibleRows; i++) {
             Path folder = folders.get(i);
             String relativeName = root.relativize(folder.toAbsolutePath().normalize()).toString()
-                .replace('\\\\', '/');
+                .replace('\\', '/');
             if (relativeName.length() > 32) relativeName = "…" + relativeName.substring(relativeName.length() - 31);
             String label = "Folder: " + relativeName + " (" + countPacks(folder) + ")";
             int color = OrganizerConfig.COLOR_VALUES[config.colorIndex(folder)];
