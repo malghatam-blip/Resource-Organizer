@@ -111,12 +111,7 @@ final class PackManagerScreen extends Screen {
     }
 
     private boolean safePath(Path path) {
-        try {
-            return path.toAbsolutePath().normalize().startsWith(root)
-                && path.toRealPath().startsWith(root.toRealPath());
-        } catch (IOException | SecurityException exception) {
-            return false;
-        }
+        return PackFolderIndex.isSafeChildOrRoot(root, path);
     }
 
     private void refreshScreen() {
