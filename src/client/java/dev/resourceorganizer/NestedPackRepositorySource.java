@@ -11,10 +11,12 @@ import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.world.level.validation.DirectoryValidator;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.Locale;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -36,26 +38,32 @@ public final class NestedPackRepositorySource implements RepositorySource {
 
     @Override
     public void loadPacks(Consumer<Pack> result) {
-        if (!Files.isDirectory(root) || Files.isSymbolicLink(root)) return;
+        if (!Files.isDirectory(root) || Files.isSymbolicLink(root)
+            || !PackFolderIndex.isSafeChildOrRoot(root, root)) return;
 
         try (Stream<Path> entries = Files.list(root)) {
             entries.filter(Files::isDirectory)
                 .filter(path -> !Files.isSymbolicLink(path))
-                .filter(path -> !Files.exists(path.resolve("pack.mcmeta")))
+                .filter(path -> !path.getFileName().toString().startsWith("."))
+                .filter(path -> !Files.isRegularFile(path.resolve("pack.mcmeta")))
                 .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)))
                 .forEach(folder -> scanContainer(folder, result, 1));
-        } catch (IOException | SecurityException exception) {
+        } catch (IOException | UncheckedIOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Could not scan nested packs: " + exception.getMessage());
         }
     }
 
     private void scanContainer(Path folder, Consumer<Pack> result, int depth) {
-        if (depth > MAX_DEPTH || Files.isSymbolicLink(folder) || !folder.startsWith(root)) return;
+        if (depth > MAX_DEPTH || Files.isSymbolicLink(folder)
+            || !Files.isDirectory(folder) || Files.isRegularFile(folder.resolve("pack.mcmeta"))
+            || !PackFolderIndex.isSafeChildOrRoot(root, folder)) return;
 
         try {
             FolderRepositorySource.discoverPacks(folder, validator, (packPath, resources) -> {
                 Path normalized = packPath.toAbsolutePath().normalize();
-                if (!normalized.startsWith(root) || Files.isSymbolicLink(normalized)) return;
+                if (!normalized.startsWith(root) || Files.isSymbolicLink(normalized)
+                    || normalized.getFileName().toString().startsWith(".")
+                    || !PackFolderIndex.isSafeChildOrRoot(root, normalized)) return;
 
                 String relative = root.relativize(normalized).toString()
                     .replace(java.io.File.separatorChar, '/');
@@ -87,7 +95,7 @@ public final class NestedPackRepositorySource implements RepositorySource {
                     .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase()))
                     .forEach(child -> scanContainer(child, result, depth + 1));
             }
-        } catch (IOException | SecurityException exception) {
+        } catch (IOException | UncheckedIOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Could not scan folder "
                 + folder + ": " + exception.getMessage());
         }
