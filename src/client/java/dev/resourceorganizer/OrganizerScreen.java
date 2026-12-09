@@ -81,15 +81,16 @@ public final class OrganizerScreen extends Screen {
 
         int actionY = 84;
         int actionGap = 4;
-        int enableWidth = (rowWidth - actionGap * 2) / 3;
-        int disableWidth = enableWidth;
-        int applyWidth = rowWidth - enableWidth - disableWidth - actionGap * 2;
+        int actionWidth = (rowWidth - actionGap * 3) / 4;
         addRenderableWidget(Button.builder(Component.literal("Enable All"), b -> enableAllPacks())
-            .bounds(left, actionY, enableWidth, 20).build());
+            .bounds(left, actionY, actionWidth, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Disable All"), b -> disableAllPacks())
-            .bounds(left + enableWidth + actionGap, actionY, disableWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Refresh Packs"), b -> refreshPackRepository())
-            .bounds(left + enableWidth + disableWidth + actionGap * 2, actionY, applyWidth, 20).build());
+            .bounds(left + actionWidth + actionGap, actionY, actionWidth, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> refreshPackRepository())
+            .bounds(left + (actionWidth + actionGap) * 2, actionY, actionWidth, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Manage Packs"), b ->
+                Minecraft.getInstance().gui.setScreen(new PackManagerScreen(this, root)))
+            .bounds(left + (actionWidth + actionGap) * 3, actionY, actionWidth, 20).build());
 
         refreshFolders();
         int rowHeight = 24;
