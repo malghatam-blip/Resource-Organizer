@@ -187,7 +187,7 @@ final class PackManagerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        Path pack = packAt(mouseX, mouseY);
+        Path pack = packAt(event.x(), event.y());
         if (event.isRight() && pack != null) {
             Minecraft.getInstance().gui.setScreen(new PackContextMenu(this, pack));
             return true;
@@ -220,7 +220,7 @@ final class PackManagerScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (button == 0 && dragCandidate != null) {
+        if (event.isLeft() && dragCandidate != null) {
             boolean wasDragging = draggedPack != null;
             Path source = draggedPack;
             Path destination = dropTarget;
