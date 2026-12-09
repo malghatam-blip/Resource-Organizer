@@ -308,8 +308,17 @@ final class PackManagerScreen extends Screen {
                 Minecraft.getInstance().gui.setScreen(ownerScreen);
                 ownerScreen.togglePack(target);
             }).bounds(x, y, 200, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Open containing folder"), b -> {
+                Minecraft.getInstance().gui.setScreen(owner);
+                owner.openFolder(target.getParent());
+            }).bounds(x, y + 24, 200, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Refresh repository"), b -> {
+                Minecraft.getInstance().getResourcePackRepository().reload();
+                Minecraft.getInstance().gui.setScreen(ownerScreen);
+                ownerScreen.refreshScreen();
+            }).bounds(x, y + 48, 200, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> Minecraft.getInstance().gui.setScreen(ownerScreen))
-                .bounds(x, y + 24, 200, 20).build());
+                .bounds(x, y + 72, 200, 20).build());
         }
         @Override
         public void onClose() { Minecraft.getInstance().gui.setScreen(ownerScreen); }
