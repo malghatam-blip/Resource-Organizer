@@ -30,7 +30,7 @@ final class PackFolderIndex {
             || Files.isSymbolicLink(start)) return List.of();
 
         List<Path> candidates = recursive && !needle.isEmpty()
-            ? allFolders(start)
+            ? searchFolders(start, needle)
             : directFolders(start);
         Comparator<Path> comparator = switch (sortMode == null ? "NAME_ASC" : sortMode) {
             case "NAME_DESC" -> Comparator.comparing(
@@ -41,10 +41,10 @@ final class PackFolderIndex {
         };
 
         return candidates.stream()
-            .filter(path -> recursive && !needle.isEmpty()
-                ? matchesFolderOrPack(path, start, needle)
-                : path.getParent().equals(start) && (needle.isEmpty()
-                    || path.getFileName().toString().toLowerCase(Locale.ROOT).contains(needle)))
+            .filter(path -> !recursive || needle.isEmpty()
+                ? path.getParent().equals(start) && (needle.isEmpty()
+                    || path.getFileName().toString().toLowerCase(Locale.ROOT).contains(needle))
+                : true)
             .sorted(comparator)
             .toList();
     }
@@ -142,32 +142,50 @@ final class PackFolderIndex {
         return count;
     }
 
-    private static boolean matchesFolderOrPack(Path folder, Path root, String needle) {
-        String relative = root.relativize(folder.toAbsolutePath().normalize())
-            .toString().replace(java.io.File.separatorChar, '/').toLowerCase(Locale.ROOT);
-        return relative.contains(needle) || containsPackName(folder, needle, 0);
+    private static List<Path> searchFolders(Path root, String needle) {
+        List<Path> matches = new ArrayList<>();
+        collectSearchMatches(root, root, needle, 0, matches);
+        return List.copyOf(matches);
     }
 
-    private static boolean containsPackName(Path folder, String needle, int depth) {
-        if (depth > MAX_DEPTH || Files.isSymbolicLink(folder)) return false;
+    /**
+     * Searches each directory once. The return value indicates whether this folder
+     * contains a matching pack anywhere below it, allowing ancestors to be included
+     * without repeatedly rescanning the same subtrees.
+     */
+    private static boolean collectSearchMatches(
+        Path folder, Path root, String needle, int depth, List<Path> matches
+    ) {
+        if (depth > MAX_DEPTH || Files.isSymbolicLink(folder)
+            || !isSafeChildOrRoot(root, folder)) return false;
+
+        boolean containsMatchingPack = false;
         try (Stream<Path> children = Files.list(folder)) {
             for (Path child : children.toList()) {
-                if (Files.isSymbolicLink(child) || child.getFileName().toString().startsWith(".")) continue;
+                if (Files.isSymbolicLink(child) || child.getFileName().toString().startsWith(".")
+                    || !isSafeChildOrRoot(root, child)) continue;
+
                 String name = child.getFileName().toString().toLowerCase(Locale.ROOT);
                 if (Files.isDirectory(child)) {
                     if (Files.isRegularFile(child.resolve("pack.mcmeta"))) {
-                        if (name.contains(needle)) return true;
-                    } else if (containsPackName(child, needle, depth + 1)) {
-                        return true;
+                        containsMatchingPack |= name.contains(needle);
+                    } else {
+                        containsMatchingPack |= collectSearchMatches(child, root, needle, depth + 1, matches);
                     }
                 } else if (Files.isRegularFile(child) && name.endsWith(".zip") && name.contains(needle)) {
-                    return true;
+                    containsMatchingPack = true;
                 }
             }
         } catch (IOException | UncheckedIOException | SecurityException exception) {
             return false;
         }
-        return false;
+
+        if (!folder.equals(root)) {
+            String relative = root.relativize(folder.toAbsolutePath().normalize())
+                .toString().replace(java.io.File.separatorChar, '/').toLowerCase(Locale.ROOT);
+            if (relative.contains(needle) || containsMatchingPack) matches.add(folder);
+        }
+        return containsMatchingPack;
     }
 
     static boolean isSafeSingleSegment(String value) {
