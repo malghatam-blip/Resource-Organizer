@@ -493,4 +493,3 @@ final class PackManagerScreen extends Screen {
         public void onClose() { Minecraft.getInstance().gui.setScreen(returnScreen); }
     }
 }
-}
