@@ -26,6 +26,27 @@ jobs:
           cp "$RUNNER_TEMP/resource-tree/settings.gradle" ./settings.gradle
           cp "$RUNNER_TEMP/resource-tree/LICENSE" ./LICENSE
 
+      - name: Apply Minecraft 26.2 screen API migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          for path in Path("src/main/java").rglob("*.java"):
+              text = path.read_text(encoding="utf-8")
+              text = text.replace("Minecraft.getInstance().screen", "Minecraft.getInstance().gui.screen()")
+              text = text.replace("client.screen", "client.gui.screen()")
+              text = text.replace("client.setScreen(", "client.gui.setScreen(")
+              if path.name == "ResourcePackScreenMixin.java":
+                  text = text.replace(
+                      "import net.minecraft.client.Minecraft;",
+                      "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.Gui;"
+                  )
+                  text = text.replace("@Mixin(Minecraft.class)", "@Mixin(Gui.class)")
+              path.write_text(text, encoding="utf-8")
+          PY
+
       - name: Port build metadata to Minecraft 26.2
         shell: bash
         run: |
@@ -77,7 +98,7 @@ jobs:
               maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
               mavenCentral()
           }'''
-          build = re.sub(r"repositories\\s*\\{.*?\\}", repo_block, build, count=1, flags=re.S)
+          build = re.sub(r"repositories\s*\{.*?\}", repo_block, build, count=1, flags=re.S)
           build_path.write_text(build, encoding="utf-8")
           PY
 
