@@ -18,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Stream;
 
 /** Dedicated nested-pack view with shift-click activation and drag-to-folder moves. */
@@ -145,7 +144,7 @@ final class PackManagerScreen extends Screen {
         PackEntry entry = packs.stream().filter(item -> item.path.equals(source)).findFirst().orElse(null);
         if (entry == null || entry.required) return;
         var repository = Minecraft.getInstance().getResourcePackRepository();
-        Set<String> oldSelection = Set.copyOf(repository.getSelectedIds());
+        List<String> oldSelection = new ArrayList<>(repository.getSelectedIds());
         try {
             try {
                 Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE);
