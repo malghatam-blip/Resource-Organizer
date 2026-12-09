@@ -68,7 +68,7 @@ final class PackFolderIndex {
     }
 
     private static void collectFolders(Path folder, Path root, int depth, List<Path> result) throws IOException {
-        if (depth >= MAX_DEPTH || Files.isSymbolicLink(folder) || !isSafeChildOrRoot(root, folder)) return;
+        if (depth >= MAX_DEPTH || Files.isSymbolicLink(folder)) return;
         try (Stream<Path> children = Files.list(folder)) {
             for (Path child : children.sorted(Comparator.comparing(
                 path -> path.getFileName().toString().toLowerCase(Locale.ROOT))).toList()) {
@@ -161,8 +161,7 @@ final class PackFolderIndex {
     private static boolean collectSearchMatches(
         Path folder, Path root, String needle, int depth, List<Path> matches
     ) {
-        if (depth > MAX_DEPTH || Files.isSymbolicLink(folder)
-            || !isSafeChildOrRoot(root, folder)) return false;
+        if (depth > MAX_DEPTH || Files.isSymbolicLink(folder)) return false;
 
         boolean containsMatchingPack = false;
         try (Stream<Path> children = Files.list(folder)) {
