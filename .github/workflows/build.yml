@@ -61,6 +61,24 @@ jobs:
           metadata["depends"]["fabric-api"] = "*"
           metadata["depends"]["java"] = ">=25"
           metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+
+          # Use Google's public Maven Central mirror to avoid transient 429s.
+          settings_path = Path("settings.gradle")
+          settings = settings_path.read_text(encoding="utf-8")
+          mirror = 'maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }'
+          if mirror not in settings:
+              settings = settings.replace("gradlePluginPortal()", mirror + "\n        gradlePluginPortal()")
+          settings_path.write_text(settings, encoding="utf-8")
+
+          build_path = Path("build.gradle")
+          build = build_path.read_text(encoding="utf-8")
+          repo_block = '''repositories {
+              maven { url "https://maven.fabricmc.net/" }
+              maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+              mavenCentral()
+          }'''
+          build = re.sub(r"repositories\\s*\\{.*?\\}", repo_block, build, count=1, flags=re.S)
+          build_path.write_text(build, encoding="utf-8")
           PY
 
       - uses: actions/setup-java@v5
