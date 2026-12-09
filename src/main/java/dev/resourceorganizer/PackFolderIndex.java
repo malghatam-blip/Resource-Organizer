@@ -159,7 +159,7 @@ final class PackFolderIndex {
         return false;
     }
 
-    private static boolean isSafeChildOrRoot(Path root, Path candidate) {
+    static boolean isSafeChildOrRoot(Path root, Path candidate) {
         Path normalizedRoot = root.toAbsolutePath().normalize();
         Path normalizedCandidate = candidate.toAbsolutePath().normalize();
         if (!normalizedCandidate.startsWith(normalizedRoot)) return false;
