@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "resource-organizer",
+  "version": "${version}",
+  "name": "Resource Organizer",
+  "description": "Folder navigation and organization tools for Minecraft resource packs.",
+  "authors": ["malghatam-blip"],
+  "contact": {
+    "sources": "https://github.com/malghatam-blip/Resource-Organizer"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.resourceorganizer.ResourceOrganizerClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.169.0"
+  }
+}
