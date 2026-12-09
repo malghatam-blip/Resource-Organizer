@@ -26,7 +26,7 @@ public final class ResourceOrganizerClient implements ClientModInitializer {
 
             int buttonWidth = Math.min(BUTTON_WIDTH, Math.max(1, scaledWidth - PADDING * 2));
             int buttonHeight = Math.min(BUTTON_HEIGHT, Math.max(1, scaledHeight - PADDING * 2));
-            List<AbstractWidget> widgets = Screens.getWidgets(screen);
+            List<AbstractWidget> widgets = Screens.getButtons(screen);
             int[][] candidates = candidatePositions(scaledWidth, scaledHeight, buttonWidth, buttonHeight);
             for (int[] candidate : candidates) {
                 int x = candidate[0];
@@ -40,7 +40,7 @@ public final class ResourceOrganizerClient implements ClientModInitializer {
                         if (resourcePackDirectory == null) {
                             resourcePackDirectory = client.gameDirectory.toPath().resolve("resourcepacks");
                         }
-                        client.gui.setScreen(new OrganizerScreen(screen, resourcePackDirectory));
+                        client.setScreen(new OrganizerScreen(screen, resourcePackDirectory));
                     }
                 ).bounds(x, y, buttonWidth, buttonHeight).build());
                 return;
