@@ -3,6 +3,7 @@ package dev.resourceorganizer.mixin;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.RepositorySource;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.Set;
@@ -12,4 +13,8 @@ import java.util.Set;
 public interface PackRepositoryAccessor {
     @Accessor("sources")
     Set<RepositorySource> resourceOrganizer$getSources();
+
+    @Mutable
+    @Accessor("sources")
+    void resourceOrganizer$setSources(Set<RepositorySource> sources);
 }
