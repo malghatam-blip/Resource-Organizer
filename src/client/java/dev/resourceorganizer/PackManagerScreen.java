@@ -233,11 +233,6 @@ final class PackManagerScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.text(font, "Nested resource packs", 12, 34, 0xFFFFFFFF);
-        graphics.text(font, "Folders — drop a pack here to move it", Math.max(140, width / 2 + 6), 34, 0xFFB8BEC8);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        if (packs.isEmpty()) graphics.text(font, "No nested packs found", 16, 58, 0xFFB8BEC8);
-        if (folders.isEmpty()) graphics.text(font, "No folder drop targets", Math.max(140, width / 2 + 12), 58, 0xFFB8BEC8);
         for (Map.Entry<Path, Rect> entry : folderRects.entrySet()) {
             Rect rect = entry.getValue();
             int color = owner.folderColor(entry.getKey());
@@ -252,6 +247,11 @@ final class PackManagerScreen extends Screen {
                 graphics.fill(rect.x + rect.width - 2, rect.y, rect.x + rect.width, rect.y + rect.height, border);
             }
         }
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        graphics.text(font, "Nested resource packs", 12, 34, 0xFFFFFFFF);
+        graphics.text(font, "Folders — drop a pack here to move it", Math.max(140, width / 2 + 6), 34, 0xFFB8BEC8);
+        if (packs.isEmpty()) graphics.text(font, "No nested packs found", 16, 58, 0xFFB8BEC8);
+        if (folders.isEmpty()) graphics.text(font, "No folder drop targets", Math.max(140, width / 2 + 12), 58, 0xFFB8BEC8);
         if (draggedPack != null) {
             String name = draggedPack.getFileName().toString();
             int boxWidth = Math.min(240, font.width(name) + 32);
