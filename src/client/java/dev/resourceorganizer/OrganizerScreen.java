@@ -296,7 +296,7 @@ public final class OrganizerScreen extends Screen {
         return normalized.startsWith(root) && !normalized.equals(root);
     }
 
-    private void openFolder(Path folder) {
+    void openFolder(Path folder) {
         if (isInsideRoot(folder) && Files.isDirectory(folder) && !Files.isSymbolicLink(folder)) {
             current = folder.toAbsolutePath().normalize();
             refreshUi();
