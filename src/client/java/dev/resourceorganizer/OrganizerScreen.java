@@ -158,8 +158,7 @@ public final class OrganizerScreen extends Screen {
             if (draggedFolder == null && Math.hypot(event.x() - dragStartX, event.y() - dragStartY) >= 5.0) {
                 draggedFolder = dragCandidate;
             }
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        if (draggedFolder != null) {
+            if (draggedFolder != null) {
                 dropTarget = folderAt(event.x(), event.y());
                 if (dropTarget != null && (dropTarget.equals(draggedFolder)
                     || dropTarget.startsWith(draggedFolder))) dropTarget = null;
@@ -204,6 +203,7 @@ public final class OrganizerScreen extends Screen {
                 graphics.fill(bounds.x + bounds.width - 2, bounds.y, bounds.x + bounds.width, bounds.y + bounds.height, border);
             }
         }
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         if (draggedFolder != null) {
             String name = draggedFolder.getFileName().toString();
             int boxWidth = Math.min(220, font.width(name) + 28);
