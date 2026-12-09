@@ -240,7 +240,7 @@ public final class OrganizerScreen extends Screen {
             refreshNestedPackIds(selectedBeforeMove, source, destination);
             if (current.startsWith(source)) current = destination.resolve(source.relativize(current)).normalize();
             refreshUi();
-        } catch (IOException exception) {
+        } catch (IOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Move folder failed: " + exception.getMessage());
         }
     }
@@ -359,7 +359,7 @@ public final class OrganizerScreen extends Screen {
             while (Files.exists(candidate)) candidate = current.resolve(base + " " + suffix++);
             Files.createDirectory(candidate);
             Minecraft.getInstance().gui.setScreen(new RenameScreen(this, candidate));
-        } catch (IOException exception) {
+        } catch (IOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Create folder failed: " + exception.getMessage());
         }
     }
@@ -455,7 +455,7 @@ public final class OrganizerScreen extends Screen {
 
         private void saveName() {
             String value = field.getValue().trim();
-            if (value.isBlank() || value.contains("/") || value.contains("\\") || value.equals(".") || value.equals("..")) return;
+            if (!PackFolderIndex.isSafeSingleSegment(value)) return;
             Path destination = target.resolveSibling(value).toAbsolutePath().normalize();
             if (!owner.isInsideRoot(target) || !destination.startsWith(root)
                 || Files.exists(destination, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
@@ -472,7 +472,7 @@ public final class OrganizerScreen extends Screen {
                 owner.refreshNestedPackIds(selectedBeforeMove, target, destination);
                 Minecraft.getInstance().gui.setScreen(owner);
                 owner.refreshUi();
-            } catch (IOException exception) {
+            } catch (IOException | SecurityException | IllegalArgumentException exception) {
                 System.err.println("[Resource Organizer] Rename failed: " + exception.getMessage());
             }
         }
