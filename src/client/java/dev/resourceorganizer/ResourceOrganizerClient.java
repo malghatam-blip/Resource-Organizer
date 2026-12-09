@@ -2,6 +2,7 @@ package dev.resourceorganizer;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.network.chat.Component;
@@ -11,9 +12,9 @@ public final class ResourceOrganizerClient implements ClientModInitializer {
     public void onInitializeClient() {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof PackSelectionScreen) {
-                screen.addRenderableWidget(Button.builder(
+                Screens.getWidgets(screen).add(Button.builder(
                     Component.literal("Folders"),
-                    button -> client.setScreen(new OrganizerScreen(
+                    button -> client.gui.setScreen(new OrganizerScreen(
                         screen,
                         client.getResourcePackDirectory()
                     ))
