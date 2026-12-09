@@ -256,6 +256,8 @@ final class PackManagerScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         graphics.text(font, "Nested resource packs", 12, 34, 0xFFFFFFFF);
         graphics.text(font, "Folders — drop a pack here to move it", Math.max(140, width / 2 + 6), 34, 0xFFB8BEC8);
+        if (packs.isEmpty()) graphics.text(font, "No nested packs found", 16, 58, 0xFFB8BEC8);
+        if (folders.isEmpty()) graphics.text(font, "No folder drop targets", Math.max(140, width / 2 + 12), 58, 0xFFB8BEC8);
         for (Map.Entry<Path, Rect> entry : folderRects.entrySet()) {
             Rect rect = entry.getValue();
             int color = owner.folderColor(entry.getKey());
