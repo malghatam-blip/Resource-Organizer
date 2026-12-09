@@ -34,6 +34,7 @@ final class PackManagerScreen extends Screen {
     private Path dropTarget;
     private double dragStartX;
     private double dragStartY;
+    private int scrollOffset;
 
     PackManagerScreen(OrganizerScreen owner, Path root) {
         super(Component.literal("Resource Organizer — Packs"));
@@ -60,8 +61,10 @@ final class PackManagerScreen extends Screen {
         int top = 48;
         int rowHeight = 24;
         int visibleRows = Math.max(1, (height - top - 16) / rowHeight);
+        int maxScroll = Math.max(0, Math.max(packs.size(), folders.size()) - visibleRows);
+        scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
 
-        for (int i = 0; i < Math.min(visibleRows, packs.size()); i++) {
+        for (int i = scrollOffset; i < Math.min(packs.size(), scrollOffset + visibleRows); i++) {
             PackEntry entry = packs.get(i);
             int y = top + i * rowHeight;
             Rect rect = new Rect(leftX, y, panelWidth, 20);
@@ -74,9 +77,9 @@ final class PackManagerScreen extends Screen {
                 .bounds(rect.x, rect.y, rect.width, rect.height).build());
         }
 
-        for (int i = 0; i < Math.min(visibleRows, folders.size()); i++) {
+        for (int i = scrollOffset; i < Math.min(folders.size(), scrollOffset + visibleRows); i++) {
             Path folder = folders.get(i);
-            int y = top + i * rowHeight;
+            int y = top + (i - scrollOffset) * rowHeight;
             Rect rect = new Rect(rightX, y, panelWidth, 20);
             folderRects.put(folder, rect);
             String relative = root.relativize(folder).toString().replace(java.io.File.separatorChar, '/');
@@ -104,12 +107,23 @@ final class PackManagerScreen extends Screen {
                 .filter(Files::isDirectory)
                 .filter(path -> !Files.isSymbolicLink(path))
                 .filter(path -> !Files.exists(path.resolve("pack.mcmeta")))
+                .filter(path -> !insideDirectoryPack(path))
                 .filter(path -> safePath(path))
                 .sorted(Comparator.comparing(path -> root.relativize(path).toString().toLowerCase()))
                 .toList();
         } catch (IOException | SecurityException exception) {
             folders = List.of();
         }
+    }
+
+    private boolean insideDirectoryPack(Path candidate) {
+        Path parent = candidate.toAbsolutePath().normalize().getParent();
+        while (parent != null && parent.startsWith(root)) {
+            if (Files.isRegularFile(parent.resolve("pack.mcmeta"))) return true;
+            if (parent.equals(root)) break;
+            parent = parent.getParent();
+        }
+        return false;
     }
 
     private boolean safePath(Path path) {
@@ -258,6 +272,17 @@ final class PackManagerScreen extends Screen {
             graphics.fill(mouseX + 10, mouseY + 10, mouseX + 14, mouseY + 34, 0xFF65D68A);
             graphics.text(font, "▣ " + name, mouseX + 20, mouseY + 18, 0xFFFFFFFF);
         }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        int visibleRows = Math.max(1, (height - 64) / 24);
+        int maxScroll = Math.max(0, Math.max(packs.size(), folders.size()) - visibleRows);
+        int next = Math.max(0, Math.min(maxScroll, scrollOffset - (int) Math.signum(verticalAmount) * 3));
+        if (next == scrollOffset) return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        scrollOffset = next;
+        refreshScreen();
+        return true;
     }
 
     private record PackEntry(String id, Path path, boolean required) {}
