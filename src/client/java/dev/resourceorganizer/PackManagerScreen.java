@@ -100,7 +100,7 @@ final class PackManagerScreen extends Screen {
             if (!path.startsWith(root) || !Files.exists(path) || Files.isSymbolicLink(path)) continue;
             found.add(new PackEntry(id, path, pack.isRequired()));
         }
-        found.sort(Comparator.comparing(entry -> entry.path.toString().toLowerCase()));
+        found.sort(Comparator.comparing(entry -> entry.path.toString().toLowerCase(Locale.ROOT)));
         packs = List.copyOf(found);
 
         folders = PackFolderIndex.allFolders(root).stream()
@@ -291,9 +291,10 @@ final class PackManagerScreen extends Screen {
         protected void init() {
             int x = width / 2 - 100;
             int y = height / 2 - 30;
-            addRenderableWidget(Button.builder(Component.literal("Toggle activation"), b -> {
+            boolean required = packs.stream().anyMatch(entry -> entry.path.equals(target) && entry.required);
+            addRenderableWidget(Button.builder(Component.literal(required ? "Required pack" : "Toggle activation"), b -> {
                 Minecraft.getInstance().gui.setScreen(ownerScreen);
-                ownerScreen.togglePack(target);
+                if (!required) ownerScreen.togglePack(target);
             }).bounds(x, y, 200, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Open containing folder"), b -> {
                 Minecraft.getInstance().gui.setScreen(owner);
