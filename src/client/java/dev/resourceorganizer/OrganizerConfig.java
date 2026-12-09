@@ -40,7 +40,7 @@ public final class OrganizerConfig {
             if (Files.exists(file)) {
                 try (InputStream in = Files.newInputStream(file)) { values.load(in); }
             }
-        } catch (IOException | IllegalArgumentException exception) {
+        } catch (IOException | IllegalArgumentException | SecurityException exception) {
             System.err.println("[Resource Organizer] Could not load settings: " + exception.getMessage());
             values.clear();
         }
@@ -139,7 +139,7 @@ public final class OrganizerConfig {
             try (OutputStream out = Files.newOutputStream(file)) {
                 values.store(out, "Resource Organizer settings");
             }
-        } catch (IOException exception) {
+        } catch (IOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Could not save settings: " + exception.getMessage());
         }
     }
