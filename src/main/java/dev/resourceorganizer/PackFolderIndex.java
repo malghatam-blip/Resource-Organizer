@@ -21,9 +21,10 @@ final class PackFolderIndex {
     private PackFolderIndex() {}
 
     static List<Path> findFolders(Path root, Path current, String query, boolean recursive, String sortMode) {
+        if (root == null || current == null) return List.of();
         Path safeRoot = root.toAbsolutePath().normalize();
         Path safeCurrent = current.toAbsolutePath().normalize();
-        String needle = query.trim().toLowerCase(Locale.ROOT);
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         Path start = safeCurrent;
         if (!isSafeChildOrRoot(safeRoot, start) || !Files.isDirectory(start)
             || Files.isSymbolicLink(start)) return List.of();
@@ -31,7 +32,7 @@ final class PackFolderIndex {
         List<Path> candidates = recursive && !needle.isEmpty()
             ? allFolders(start)
             : directFolders(start);
-        Comparator<Path> comparator = switch (sortMode) {
+        Comparator<Path> comparator = switch (sortMode == null ? "NAME_ASC" : sortMode) {
             case "NAME_DESC" -> Comparator.comparing(
                 p -> p.getFileName().toString().toLowerCase(Locale.ROOT), Comparator.reverseOrder());
             case "NEWEST" -> Comparator.comparingLong(PackFolderIndex::modified).reversed();
@@ -50,7 +51,7 @@ final class PackFolderIndex {
 
     static List<Path> allFolders(Path root) {
         Path safeRoot = root.toAbsolutePath().normalize();
-        if (!Files.isDirectory(safeRoot) || Files.isSymbolicLink(safeRoot)) return List.of();
+        if (root == null || !Files.isDirectory(safeRoot) || Files.isSymbolicLink(safeRoot)) return List.of();
         List<Path> result = new ArrayList<>();
         try {
             collectFolders(safeRoot, safeRoot, 0, result);
@@ -91,6 +92,7 @@ final class PackFolderIndex {
 
     static List<String> rewriteNestedPackIds(List<String> selectedIds, Path root, Path source, Path destination) {
         if (selectedIds == null) return List.of();
+        if (root == null || source == null || destination == null) return List.copyOf(selectedIds);
         Path normalizedRoot = root.toAbsolutePath().normalize();
         Path normalizedSource = source.toAbsolutePath().normalize();
         Path normalizedDestination = destination.toAbsolutePath().normalize();
@@ -110,7 +112,7 @@ final class PackFolderIndex {
     }
 
     static int countPacks(Path folder, boolean recursive) {
-        if (!Files.isDirectory(folder) || Files.isSymbolicLink(folder)) return 0;
+        if (folder == null || !Files.isDirectory(folder) || Files.isSymbolicLink(folder)) return 0;
         try {
             return countPacksIn(folder, recursive, 0);
         } catch (IOException | UncheckedIOException | SecurityException exception) {
@@ -119,7 +121,7 @@ final class PackFolderIndex {
     }
 
     private static int countPacksIn(Path folder, boolean recursive, int depth) throws IOException {
-        if (depth >= MAX_DEPTH || Files.isSymbolicLink(folder)) return 0;
+        if (depth > MAX_DEPTH || Files.isSymbolicLink(folder)) return 0;
         int count = 0;
         try (Stream<Path> children = Files.list(folder)) {
             for (Path child : children.toList()) {
@@ -146,7 +148,7 @@ final class PackFolderIndex {
     }
 
     private static boolean containsPackName(Path folder, String needle, int depth) {
-        if (depth >= MAX_DEPTH || Files.isSymbolicLink(folder)) return false;
+        if (depth > MAX_DEPTH || Files.isSymbolicLink(folder)) return false;
         try (Stream<Path> children = Files.list(folder)) {
             for (Path child : children.toList()) {
                 if (Files.isSymbolicLink(child) || child.getFileName().toString().startsWith(".")) continue;
@@ -185,7 +187,7 @@ final class PackFolderIndex {
     static boolean isSafeChildOrRoot(Path root, Path candidate) {
         Path normalizedRoot = root.toAbsolutePath().normalize();
         Path normalizedCandidate = candidate.toAbsolutePath().normalize();
-        if (!normalizedCandidate.startsWith(normalizedRoot)) return false;
+        if (root == null || candidate == null || !normalizedCandidate.startsWith(normalizedRoot)) return false;
         try {
             return normalizedCandidate.toRealPath().startsWith(normalizedRoot.toRealPath());
         } catch (IOException | SecurityException exception) {
