@@ -88,6 +88,19 @@ final class PackFolderIndex {
         }
     }
 
+    static List<String> rewriteNestedPackIds(List<String> selectedIds, Path root, Path source, Path destination) {
+        Path normalizedRoot = root.toAbsolutePath().normalize();
+        String oldPrefix = "resource-organizer/" + normalizedRoot.relativize(source.toAbsolutePath().normalize())
+            .toString().replace(java.io.File.separatorChar, '/');
+        String newPrefix = "resource-organizer/" + normalizedRoot.relativize(destination.toAbsolutePath().normalize())
+            .toString().replace(java.io.File.separatorChar, '/');
+        return selectedIds.stream().map(id -> {
+            if (id.equals(oldPrefix)) return newPrefix;
+            if (id.startsWith(oldPrefix + "/")) return newPrefix + id.substring(oldPrefix.length());
+            return id;
+        }).toList();
+    }
+
     static int countPacks(Path folder, boolean recursive) {
         if (!Files.isDirectory(folder) || Files.isSymbolicLink(folder)) return 0;
         try {
