@@ -42,7 +42,7 @@ public final class OrganizerScreen extends Screen {
         this.parent = parent;
         this.root = resourcePackDirectory.toAbsolutePath().normalize();
         this.current = root;
-        try { Files.createDirectories(root); } catch (IOException exception) {
+        try { Files.createDirectories(root); } catch (IOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Could not create resource-pack directory: " + exception.getMessage());
         }
         this.config = OrganizerConfig.getInstance();
@@ -356,7 +356,9 @@ public final class OrganizerScreen extends Screen {
             String base = "New Folder";
             Path candidate = current.resolve(base);
             int suffix = 2;
-            while (Files.exists(candidate)) candidate = current.resolve(base + " " + suffix++);
+            while (Files.exists(candidate, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                candidate = current.resolve(base + " " + suffix++);
+            }
             Files.createDirectory(candidate);
             Minecraft.getInstance().gui.setScreen(new RenameScreen(this, candidate));
         } catch (IOException | SecurityException exception) {
