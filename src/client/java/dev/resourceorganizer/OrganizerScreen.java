@@ -418,6 +418,10 @@ public final class OrganizerScreen extends Screen {
                 owner.openFolder(target);
             }).bounds(x, y, 200, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Change folder color"), b -> {
+                if (!owner.isInsideRoot(target) || !Files.isDirectory(target) || Files.isSymbolicLink(target)) {
+                    Minecraft.getInstance().gui.setScreen(owner);
+                    return;
+                }
                 owner.config.setColor(target, owner.config.colorIndex(target) + 1);
                 Minecraft.getInstance().gui.setScreen(owner);
                 owner.refreshUi();
