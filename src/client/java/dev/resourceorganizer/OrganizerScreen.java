@@ -223,6 +223,9 @@ public final class OrganizerScreen extends Screen {
             || destinationFolder.startsWith(source)) return;
         Path destination = destinationFolder.resolve(source.getFileName()).normalize();
         if (!destination.startsWith(root) || Files.exists(destination)) return;
+        List<String> selectedBeforeMove = new java.util.ArrayList<>(
+            Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
+        );
         try {
             try {
                 Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE);
@@ -230,6 +233,7 @@ public final class OrganizerScreen extends Screen {
                 Files.move(source, destination);
             }
             config.moveFolderSettings(source, destination);
+            refreshNestedPackIds(selectedBeforeMove, source, destination);
             if (current.startsWith(source)) current = destination.resolve(source.relativize(current)).normalize();
             refreshUi();
         } catch (IOException exception) {
@@ -266,6 +270,24 @@ public final class OrganizerScreen extends Screen {
 
     private int countPacks(Path folder) {
         return PackFolderIndex.countPacks(folder, true);
+    }
+
+    private void refreshNestedPackIds(List<String> selectedBeforeMove, Path source, Path destination) {
+        var repository = Minecraft.getInstance().getResourcePackRepository();
+        String oldPrefix = "resource-organizer/" + root.relativize(source.toAbsolutePath().normalize())
+            .toString().replace(java.io.File.separatorChar, '/');
+        String newPrefix = "resource-organizer/" + root.relativize(destination.toAbsolutePath().normalize())
+            .toString().replace(java.io.File.separatorChar, '/');
+        repository.reload();
+        java.util.Set<String> available = repository.getAvailablePacks().stream()
+            .map(Pack::getId).collect(java.util.stream.Collectors.toSet());
+        List<String> rewritten = selectedBeforeMove.stream().map(id -> {
+            if (id.equals(oldPrefix)) return newPrefix;
+            if (id.startsWith(oldPrefix + "/")) return newPrefix + id.substring(oldPrefix.length());
+            return id;
+        }).filter(available::contains).toList();
+        repository.setSelected(rewritten);
+        Minecraft.getInstance().reloadResourcePacks();
     }
 
     private void enableAllPacks() {
@@ -429,12 +451,16 @@ public final class OrganizerScreen extends Screen {
             Path destination = target.resolveSibling(value).toAbsolutePath().normalize();
             if (!owner.isInsideRoot(target) || !destination.startsWith(root) || Files.exists(destination)) return;
             try {
+                List<String> selectedBeforeMove = new java.util.ArrayList<>(
+                    Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
+                );
                 try {
                     Files.move(target, destination, StandardCopyOption.ATOMIC_MOVE);
                 } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
                     Files.move(target, destination);
                 }
                 owner.config.moveFolderSettings(target, destination);
+                owner.refreshNestedPackIds(selectedBeforeMove, target, destination);
                 Minecraft.getInstance().gui.setScreen(owner);
                 owner.refreshUi();
             } catch (IOException exception) {
