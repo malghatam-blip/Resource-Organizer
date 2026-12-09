@@ -266,6 +266,11 @@ final class PackManagerScreen extends Screen {
         return true;
     }
 
+    @Override
+    public void onClose() {
+        Minecraft.getInstance().gui.setScreen(owner);
+    }
+
     private record PackEntry(String id, Path path, boolean required) {}
     private record Rect(int x, int y, int width, int height) {
         boolean contains(double mouseX, double mouseY) {
