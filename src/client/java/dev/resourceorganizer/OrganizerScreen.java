@@ -15,8 +15,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
@@ -242,7 +240,6 @@ public final class OrganizerScreen extends Screen {
             config.moveFolderSettings(source, destination);
             refreshNestedPackIds(selectedBeforeMove, source, destination);
             if (current.startsWith(source)) current = destination.resolve(source.relativize(current)).normalize();
-            refreshUi();
         } catch (IOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Move folder failed: " + exception.getMessage());
         }
