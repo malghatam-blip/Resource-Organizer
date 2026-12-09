@@ -3,6 +3,7 @@ package dev.resourceorganizer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.repository.Pack;
@@ -12,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -25,6 +28,12 @@ public final class OrganizerScreen extends Screen {
     private String searchQuery = "";
     private List<Path> folders = List.of();
     private int scrollOffset = 0;
+    private final Map<Path, FolderBounds> folderBounds = new LinkedHashMap<>();
+    private Path dragCandidate;
+    private Path draggedFolder;
+    private Path dropTarget;
+    private double dragStartX;
+    private double dragStartY;
 
     public OrganizerScreen(Screen parent, Path resourcePackDirectory) {
         super(Component.literal("Resource Organizer"));
@@ -92,6 +101,7 @@ public final class OrganizerScreen extends Screen {
 
         int folderWidth = Math.max(80, rowWidth - 170);
         int y = listTop;
+        folderBounds.clear();
         for (int i = scrollOffset; i < folders.size() && i < scrollOffset + visibleRows; i++) {
             Path folder = folders.get(i);
             String relativeName = root.relativize(folder.toAbsolutePath().normalize()).toString()
@@ -102,6 +112,7 @@ public final class OrganizerScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal(label).withStyle(style -> style.withColor(color)),
                     b -> openFolder(folder))
                 .bounds(left, y, folderWidth, 20).build());
+            folderBounds.put(folder, new FolderBounds(left, y, folderWidth, 20));
             addRenderableWidget(Button.builder(Component.literal("Color"), b -> {
                     config.setColor(folder, config.colorIndex(folder) + 1);
                     refreshUi();
@@ -113,6 +124,113 @@ public final class OrganizerScreen extends Screen {
             y += rowHeight;
         }
 
+    }
+
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        Path hovered = folderAt(mouseX, mouseY);
+        if (button == 1 && hovered != null) {
+            Minecraft.getInstance().gui.setScreen(new FolderContextMenuScreen(this, hovered));
+            return true;
+        }
+        if (button == 0 && hovered != null) {
+            dragCandidate = hovered;
+            dragStartX = mouseX;
+            dragStartY = mouseY;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0 && dragCandidate != null) {
+            if (draggedFolder == null && Math.hypot(mouseX - dragStartX, mouseY - dragStartY) >= 5.0) {
+                draggedFolder = dragCandidate;
+            }
+            if (draggedFolder != null) {
+                dropTarget = folderAt(mouseX, mouseY);
+                if (dropTarget != null && (dropTarget.equals(draggedFolder)
+                    || dropTarget.startsWith(draggedFolder))) dropTarget = null;
+                return true;
+            }
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && dragCandidate != null) {
+            boolean wasDragging = draggedFolder != null;
+            Path source = draggedFolder;
+            Path destination = dropTarget;
+            dragCandidate = null;
+            draggedFolder = null;
+            dropTarget = null;
+            if (wasDragging && source != null && destination != null) {
+                moveFolderInto(source, destination);
+                return true;
+            }
+            if (wasDragging) return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        for (Map.Entry<Path, FolderBounds> entry : folderBounds.entrySet()) {
+            FolderBounds bounds = entry.getValue();
+            int color = OrganizerConfig.COLOR_VALUES[config.colorIndex(entry.getKey())];
+            graphics.fill(bounds.x + 4, bounds.y + 5, bounds.x + 14, bounds.y + 15, color);
+            if (entry.getKey().equals(dropTarget)) {
+                int border = 0xFF65D68A;
+                graphics.fill(bounds.x, bounds.y, bounds.x + bounds.width, bounds.y + 2, border);
+                graphics.fill(bounds.x, bounds.y + bounds.height - 2, bounds.x + bounds.width, bounds.y + bounds.height, border);
+                graphics.fill(bounds.x, bounds.y, bounds.x + 2, bounds.y + bounds.height, border);
+                graphics.fill(bounds.x + bounds.width - 2, bounds.y, bounds.x + bounds.width, bounds.y + bounds.height, border);
+            }
+        }
+        if (draggedFolder != null) {
+            String name = draggedFolder.getFileName().toString();
+            int boxWidth = Math.min(220, font.width(name) + 28);
+            graphics.fill(mouseX + 10, mouseY + 10, mouseX + 10 + boxWidth, mouseY + 34, 0xEE20242B);
+            graphics.fill(mouseX + 10, mouseY + 10, mouseX + 14, mouseY + 34, 0xFF65D68A);
+            graphics.drawString(font, "▰ " + name, mouseX + 20, mouseY + 18, 0xFFFFFFFF, false);
+        }
+    }
+
+    private Path folderAt(double mouseX, double mouseY) {
+        for (Map.Entry<Path, FolderBounds> entry : folderBounds.entrySet()) {
+            if (entry.getValue().contains(mouseX, mouseY)) return entry.getKey();
+        }
+        return null;
+    }
+
+    private void moveFolderInto(Path source, Path destinationFolder) {
+        if (!isInsideRoot(source) || !isInsideRoot(destinationFolder)
+            || !Files.isDirectory(source) || !Files.isDirectory(destinationFolder)
+            || Files.isSymbolicLink(source) || Files.isSymbolicLink(destinationFolder)
+            || destinationFolder.startsWith(source)) return;
+        Path destination = destinationFolder.resolve(source.getFileName()).normalize();
+        if (!destination.startsWith(root) || Files.exists(destination)) return;
+        try {
+            try {
+                Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                Files.move(source, destination);
+            }
+            if (current.startsWith(source)) current = destination.resolve(source.relativize(current)).normalize();
+            refreshUi();
+        } catch (IOException exception) {
+            System.err.println("[Resource Organizer] Move folder failed: " + exception.getMessage());
+        }
+    }
+
+    private record FolderBounds(int x, int y, int width, int height) {
+        boolean contains(double mouseX, double mouseY) {
+            return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
+        }
     }
 
     @Override
@@ -224,6 +342,42 @@ public final class OrganizerScreen extends Screen {
     @Override
     public void onClose() {
         Minecraft.getInstance().gui.setScreen(parent);
+    }
+
+
+    private final class FolderContextMenuScreen extends Screen {
+        private final OrganizerScreen owner;
+        private final Path target;
+
+        FolderContextMenuScreen(OrganizerScreen owner, Path target) {
+            super(Component.literal("Folder actions"));
+            this.owner = owner;
+            this.target = target;
+        }
+
+        @Override
+        protected void init() {
+            int x = width / 2 - 100;
+            int y = height / 2 - 58;
+            addRenderableWidget(Button.builder(Component.literal("Open folder"), b -> {
+                Minecraft.getInstance().gui.setScreen(owner);
+                owner.openFolder(target);
+            }).bounds(x, y, 200, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Change folder color"), b -> {
+                owner.config.setColor(target, owner.config.colorIndex(target) + 1);
+                Minecraft.getInstance().gui.setScreen(owner);
+                owner.refreshUi();
+            }).bounds(x, y + 24, 200, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Rename folder"), b -> owner.renameFolder(target))
+                .bounds(x, y + 48, 200, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Delete folder"), b -> owner.deleteFolder(target))
+                .bounds(x, y + 72, 200, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> Minecraft.getInstance().gui.setScreen(owner))
+                .bounds(x, y + 96, 200, 20).build());
+        }
+
+        @Override
+        public void onClose() { Minecraft.getInstance().gui.setScreen(owner); }
     }
 
     private final class RenameScreen extends Screen {
