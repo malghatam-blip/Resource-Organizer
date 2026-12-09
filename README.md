@@ -4,41 +4,37 @@ A client-side Fabric mod for Minecraft Java 26.2 that adds folder-oriented resou
 
 ## Target toolchain
 
-- Minecraft Java: 26.2
+- Minecraft Java: 26.2 (exact version)
 - Fabric Loader: 0.19.3
 - Fabric API: 0.161.1+26.2
 - Java: 25
 - Gradle: 9.5.1
 - Fabric Loom: 1.17-SNAPSHOT
 
-## Implemented in the current development build
+## Implemented in this development branch
 
 - Adds a **Folders** button to the vanilla resource-pack selection screen.
-- Browses folders under the resource-pack directory and supports nested navigation.
-- Creates folders and immediately opens rename mode.
-- Renames folders with validation and an atomic-move fallback.
-- Provides confirmation before recursively deleting a folder.
-- Stores 13 folder color labels and displays the selected label.
+- Registers a nested resource-pack repository source so packs in category folders can be discovered by Minecraft's real pack repository.
+- Uses stable, path-based IDs for nested packs and skips symlinks and directory packs while traversing category folders.
+- Browses nested category folders and supports recursive folder search.
+- Creates, renames, and deletes folders with path validation and confirmation.
+- Stores 13 folder color labels and displays the chosen color on folder labels.
 - Sorts folders by name ascending/descending and modification date newest/oldest.
-- Counts direct-child directory packs containing `pack.mcmeta` and direct-child ZIP packs.
-- Provides persistent option settings for Hide Defaults, Hide Pack Warnings, and Search in Folders.
-- Handles malformed settings values without crashing.
-- Filters symbolic-link folders and validates paths stay within the resource-pack root.
+- Adds **Enable All** and **Disable All** actions that update the real resource-pack repository and request a resource reload.
+- Provides persistent options for Hide Defaults, Hide Pack Warnings, and Search in Folders.
+- Includes regression tests for nested folder search, pack counting, hidden folders, directory-pack boundaries, and root-path validation.
 
-## Still not implemented
+## Remaining work
 
-These features from the requested specification are not yet connected to Minecraft's actual resource-pack repository/list:
+These requested items are not yet complete or verified:
 
-- Displaying nested packs inside vanilla Available/Selected lists.
-- Enable All / Disable All for packs in a folder.
-- Drag-and-drop pack movement, ghost preview, folder hover highlight, and dropping on Back.
-- Shift-left-click activation.
-- Applying Hide Defaults and Hide Pack Warnings to the vanilla pack list.
-- Recursive search through pack names inside folders.
-- A full right-click context menu with all folder actions and actual colored folder rendering.
+- Drag-and-drop pack movement, preview, folder hover highlight, and drop-on-Back behavior.
+- Shift-click activation.
+- Connecting Hide Defaults and Hide Pack Warnings to the vanilla Available/Selected pack lists.
+- Rendering folder colors as actual folder backgrounds/icons rather than colored text labels.
+- Full right-click context menu.
 - Resourcify and Essential compatibility testing.
-
-Folder browsing and file management are a separate screen at this stage; the above list controls activation and visual integration with Minecraft's pack-selection UI, and must not be assumed to work yet.
+- In-game verification on a clean Minecraft 26.2 client.
 
 ## Build
 
@@ -52,4 +48,4 @@ The output JAR is written to `build/libs/`. GitHub Actions builds on every push 
 
 ## Install status
 
-Do not install this development build into a main game instance yet. A successful CI build verifies compilation only; a clean Minecraft 26.2 client launch and interaction test are still required.
+Treat this as a development build, not a release. CI compilation and unit tests do not replace a clean Minecraft 26.2 launch and interaction test.
