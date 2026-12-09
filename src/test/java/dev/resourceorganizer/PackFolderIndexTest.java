@@ -141,6 +141,13 @@ class PackFolderIndexTest {
         assertTrue(PackFolderIndex.isSafeSingleSegment("Blue Packs"));
         assertFalse(PackFolderIndex.isSafeSingleSegment(".hidden"));
         assertFalse(PackFolderIndex.isSafeSingleSegment("trailing."));
+        assertFalse(PackFolderIndex.isSafeSingleSegment("CON"));
+        assertFalse(PackFolderIndex.isSafeSingleSegment("con.txt"));
+        assertFalse(PackFolderIndex.isSafeSingleSegment("PRN"));
+        assertFalse(PackFolderIndex.isSafeSingleSegment("AUX.log"));
+        assertFalse(PackFolderIndex.isSafeSingleSegment("COM1"));
+        assertFalse(PackFolderIndex.isSafeSingleSegment("LPT9.txt"));
+        assertTrue(PackFolderIndex.isSafeSingleSegment("CONSOLE"));
     }
 
 
@@ -167,6 +174,18 @@ class PackFolderIndexTest {
 
         assertEquals(1, PackFolderIndex.countPacks(root, true));
         assertTrue(PackFolderIndex.findFolders(root, root, "deep-pack", true, "NAME_ASC").contains(deepest));
+    }
+
+    @Test
+    void countsZipFilesWithoutDependingOnExtensionCase() throws IOException {
+        Path root = Files.createDirectory(temporaryDirectory.resolve("resourcepacks"));
+        Path folder = Files.createDirectory(root.resolve("Category"));
+        Files.writeString(folder.resolve("Uppercase.ZIP"), "test");
+        Files.writeString(folder.resolve("Mixed.Zip"), "test");
+
+        assertEquals(2, PackFolderIndex.countPacks(folder, false));
+        assertTrue(PackFolderIndex.findFolders(root, root, "uppercase.zip", true, "NAME_ASC")
+            .contains(folder));
     }
 
     @Test

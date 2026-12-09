@@ -139,7 +139,7 @@ final class PackFolderIndex {
                         count += countPacksIn(child, true, depth + 1);
                     }
                 } else if (Files.isRegularFile(child)
-                    && child.getFileName().toString().endsWith(".zip")) {
+                    && child.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")) {
                     count++;
                 }
             }
@@ -177,7 +177,7 @@ final class PackFolderIndex {
                     } else {
                         containsMatchingPack |= collectSearchMatches(child, root, needle, depth + 1, matches);
                     }
-                } else if (Files.isRegularFile(child) && fileName.endsWith(".zip") && name.contains(needle)) {
+                } else if (Files.isRegularFile(child) && name.endsWith(".zip") && name.contains(needle)) {
                     containsMatchingPack = true;
                 }
             }
@@ -210,7 +210,8 @@ final class PackFolderIndex {
             || value.contains("/") || value.contains("\\") || value.indexOf('\0') >= 0
             || value.indexOf(':') >= 0 || value.startsWith(".")
             || value.endsWith(".") || value.endsWith(" ")
-            || value.chars().anyMatch(Character::isISOControl)) return false;
+            || value.chars().anyMatch(Character::isISOControl)
+            || isWindowsReservedName(value)) return false;
         try {
             Path segment = Path.of(value);
             return segment.getRoot() == null && !segment.isAbsolute()
@@ -220,14 +221,25 @@ final class PackFolderIndex {
         }
     }
 
+    private static boolean isWindowsReservedName(String value) {
+        String baseName = value;
+        int extension = baseName.indexOf('.');
+        if (extension >= 0) baseName = baseName.substring(0, extension);
+        String normalized = baseName.toUpperCase(Locale.ROOT);
+        return normalized.equals("CON") || normalized.equals("PRN")
+            || normalized.equals("AUX") || normalized.equals("NUL")
+            || normalized.equals("CONIN$") || normalized.equals("CONOUT$")
+            || normalized.matches("(COM|LPT)([1-9]|[¹²³])");
+    }
+
     static boolean isSafeChildOrRoot(Path root, Path candidate) {
         if (root == null || candidate == null) return false;
-        Path normalizedRoot = root.toAbsolutePath().normalize();
-        Path normalizedCandidate = candidate.toAbsolutePath().normalize();
-        if (!normalizedCandidate.startsWith(normalizedRoot)) return false;
         try {
+            Path normalizedRoot = root.toAbsolutePath().normalize();
+            Path normalizedCandidate = candidate.toAbsolutePath().normalize();
+            if (!normalizedCandidate.startsWith(normalizedRoot)) return false;
             return normalizedCandidate.toRealPath().startsWith(normalizedRoot.toRealPath());
-        } catch (IOException | SecurityException exception) {
+        } catch (IOException | SecurityException | java.nio.file.InvalidPathException exception) {
             return false;
         }
     }

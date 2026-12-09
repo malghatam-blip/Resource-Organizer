@@ -40,7 +40,10 @@ public final class OrganizerScreen extends Screen {
     public OrganizerScreen(Screen parent, Path resourcePackDirectory) {
         super(Component.literal("Resource Organizer"));
         this.parent = parent;
-        this.root = resourcePackDirectory.toAbsolutePath().normalize();
+        Path resolvedDirectory = resourcePackDirectory != null
+            ? resourcePackDirectory
+            : Minecraft.getInstance().gameDirectory.toPath().resolve("resourcepacks");
+        this.root = resolvedDirectory.toAbsolutePath().normalize();
         this.current = root;
         try { Files.createDirectories(root); } catch (IOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Could not create resource-pack directory: " + exception.getMessage());
@@ -59,7 +62,14 @@ public final class OrganizerScreen extends Screen {
         search = new EditBox(font, left, 34, searchWidth, 20, Component.literal("Search folders"));
         search.setHint(Component.literal("Search folders and packs..."));
         search.setValue(searchQuery);
-        search.setResponder(value -> searchQuery = value);
+        search.setResponder(value -> {
+            if (!value.equals(searchQuery)) {
+                searchQuery = value;
+                scrollOffset = 0;
+                refreshUi();
+                setFocused(search);
+            }
+        });
         addRenderableWidget(search);
         addRenderableWidget(Button.builder(Component.literal(compact ? "Sort" : "Sort: " + config.sortLabel()), b -> cycleSort())
             .bounds(left + rowWidth - sortWidth, 34, sortWidth, 20).build());
@@ -171,6 +181,7 @@ public final class OrganizerScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         if (event.isLeft() && dragCandidate != null) {
             boolean wasDragging = draggedFolder != null;
+            Path clickedFolder = dragCandidate;
             Path source = draggedFolder;
             Path destination = dropTarget;
             dragCandidate = null;
@@ -181,7 +192,7 @@ public final class OrganizerScreen extends Screen {
                 refreshUi();
                 return true;
             }
-            if (source != null) openFolder(source);
+            if (clickedFolder != null) openFolder(clickedFolder);
             return true;
         }
         return super.mouseReleased(event);

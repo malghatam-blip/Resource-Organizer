@@ -8,7 +8,7 @@ A client-side Fabric mod for Minecraft Java 26.2 that organizes resource packs i
 - Fabric Loader: 0.19.3
 - Fabric API: 0.161.1+26.2
 - Java: 25
-- Gradle: 9.5.1
+- Gradle: 9.6.1
 - Fabric Loom: 1.17
 
 ## Implemented in this development branch
@@ -36,7 +36,7 @@ The mod uses Fabric screen events and targeted mixins; it does not require Resou
 
 ## Build and tests
 
-Use JDK 25 and Gradle 9.5.1:
+Use JDK 25 and Gradle 9.6.1:
 
 ```bash
 gradle build --no-daemon

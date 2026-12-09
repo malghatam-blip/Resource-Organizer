@@ -35,10 +35,13 @@ public final class ResourceOrganizerClient implements ClientModInitializer {
 
                 widgets.add(Button.builder(
                     Component.literal("Folders"),
-                    button -> client.gui.setScreen(new OrganizerScreen(
-                        screen,
-                        client.getResourcePackDirectory()
-                    ))
+                    button -> {
+                        java.nio.file.Path resourcePackDirectory = client.getResourcePackDirectory();
+                        if (resourcePackDirectory == null) {
+                            resourcePackDirectory = client.gameDirectory.toPath().resolve("resourcepacks");
+                        }
+                        client.gui.setScreen(new OrganizerScreen(screen, resourcePackDirectory));
+                    }
                 ).bounds(x, y, buttonWidth, buttonHeight).build());
                 return;
             }

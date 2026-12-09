@@ -429,8 +429,6 @@ final class PackManagerScreen extends Screen {
         @Override
         protected void init() {
             nameField = new EditBox(font, width / 2 - 110, height / 2 - 12, 220, 20, Component.literal("Pack name"));
-            boolean zipPack = Files.isRegularFile(target)
-                && target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip");
             nameField.setMaxLength(255);
             nameField.setValue(target.getFileName().toString());
             addRenderableWidget(nameField);
