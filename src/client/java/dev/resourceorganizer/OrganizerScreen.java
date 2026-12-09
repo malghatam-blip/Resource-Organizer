@@ -162,7 +162,7 @@ public final class OrganizerScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (button == 0 && dragCandidate != null) {
+        if (event.isLeft() && dragCandidate != null) {
             boolean wasDragging = draggedFolder != null;
             Path source = draggedFolder;
             Path destination = dropTarget;
