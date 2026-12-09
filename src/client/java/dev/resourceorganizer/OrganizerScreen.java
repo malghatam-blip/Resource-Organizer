@@ -188,7 +188,6 @@ public final class OrganizerScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         for (Map.Entry<Path, FolderBounds> entry : folderBounds.entrySet()) {
             FolderBounds bounds = entry.getValue();
             int color = OrganizerConfig.COLOR_VALUES[config.colorIndex(entry.getKey())];
@@ -204,6 +203,7 @@ public final class OrganizerScreen extends Screen {
                 graphics.fill(bounds.x + bounds.width - 2, bounds.y, bounds.x + bounds.width, bounds.y + bounds.height, border);
             }
         }
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         if (draggedFolder != null) {
             String name = draggedFolder.getFileName().toString();
             int boxWidth = Math.min(220, font.width(name) + 28);
@@ -497,7 +497,7 @@ public final class OrganizerScreen extends Screen {
                 .bounds(width / 2 + 30, height / 2, 75, 20).build());
         }
         private void confirmDelete() {
-            if (!owner.isInsideRoot(target) || Files.isSymbolicLink(target)) return;
+            if (!owner.isInsideRoot(target) || !Files.isDirectory(target) || Files.isSymbolicLink(target)) return;
             List<String> selectedBeforeDelete = new ArrayList<>(
                 Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
             );
