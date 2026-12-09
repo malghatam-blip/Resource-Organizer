@@ -33,12 +33,12 @@ public final class OrganizerScreen extends Screen {
 
     @Override
     protected void init() {
-        int left = Math.max(12, (width - 360) / 2);
+        int left = Math.max(12, (width - 390) / 2);
         search = new EditBox(font, left, 34, 210, 20, Component.literal("Search folders"));
         search.setHint(Component.literal("Search folders..."));
         addRenderableWidget(search);
         addRenderableWidget(Button.builder(Component.literal("Sort: " + config.sortLabel()), b -> cycleSort())
-            .bounds(left + 216, 34, 144, 20).build());
+            .bounds(left + 246, 34, 144, 20).build());
         addRenderableWidget(Button.builder(Component.literal("+ New Folder"), b -> createFolder())
             .bounds(left, 60, 105, 20).build());
         addRenderableWidget(Button.builder(Component.literal("← Back"), b -> goBack())
@@ -52,13 +52,13 @@ public final class OrganizerScreen extends Screen {
             if (y > height - 54) break;
             String label = "Folder: " + folder.getFileName() + " (" + countDirectPacks(folder) + ")";
             addRenderableWidget(Button.builder(Component.literal(label), b -> openFolder(folder))
-                .bounds(left, y, 204, 20).build());
+                .bounds(left, y, 174, 20).build());
             addRenderableWidget(Button.builder(Component.literal(OrganizerConfig.COLORS[config.colorIndex(folder)]),
                     b -> { config.setColor(folder, config.colorIndex(folder) + 1); refreshUi(); })
-                .bounds(left + 210, y, 68, 20).build());
+                .bounds(left + 180, y, 64, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Rename"), b -> renameFolder(folder))
-                .bounds(left + 284, y, 76, 20).build());
-            y += 24;
+                .bounds(left + 250, y, 68, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Delete"), b -> deleteFolder(folder))\n                .bounds(left + 324, y, 66, 20).build());\n            y += 24;
         }
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
             .bounds(width / 2 - 50, height - 30, 100, 20).build());
