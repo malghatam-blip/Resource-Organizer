@@ -1,5 +1,7 @@
 package dev.resourceorganizer;
 
+import net.minecraft.client.Minecraft;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -7,7 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-final class OrganizerConfig {
+public final class OrganizerConfig {
     static final String[] COLORS = {
         "Default", "Red", "Blue", "Green", "Purple", "White", "Orange",
         "Cyan", "Pink", "Lime", "Silver", "Brown", "Black"
@@ -17,6 +19,15 @@ final class OrganizerConfig {
         0xFFF2F2F2, 0xFFE58A32, 0xFF39C6D6, 0xFFE77EBD, 0xFF9AD83A,
         0xFFB8BEC8, 0xFF8A5A3C, 0xFF252525
     };
+
+    private static OrganizerConfig instance;
+
+    public static synchronized OrganizerConfig getInstance() {
+        if (instance == null) {
+            instance = new OrganizerConfig(Minecraft.getInstance().gameDirectory.toPath());
+        }
+        return instance;
+    }
 
     private final Path file;
     private final Properties values = new Properties();
@@ -72,8 +83,8 @@ final class OrganizerConfig {
         }
     }
 
-    boolean hideDefaults() { return getBoolean("hideDefaults"); }
-    boolean hideWarnings() { return getBoolean("hideWarnings"); }
+    public boolean hideDefaults() { return getBoolean("hideDefaults"); }
+    public boolean hideWarnings() { return getBoolean("hideWarnings"); }
     boolean searchFolders() { return getBoolean("searchFolders"); }
 
     boolean getBoolean(String key) {
