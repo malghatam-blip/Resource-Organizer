@@ -3,7 +3,8 @@ package dev.resourceorganizer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.repository.Pack;
@@ -129,38 +130,38 @@ public final class OrganizerScreen extends Screen {
 
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        Path hovered = folderAt(mouseX, mouseY);
-        if (button == 1 && hovered != null) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        Path hovered = folderAt(event.x(), event.y());
+        if (event.isRight() && hovered != null) {
             Minecraft.getInstance().gui.setScreen(new FolderContextMenuScreen(this, hovered));
             return true;
         }
-        if (button == 0 && hovered != null) {
+        if (event.isLeft() && hovered != null) {
             dragCandidate = hovered;
-            dragStartX = mouseX;
-            dragStartY = mouseY;
+            dragStartX = event.x();
+            dragStartY = event.y();
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (button == 0 && dragCandidate != null) {
-            if (draggedFolder == null && Math.hypot(mouseX - dragStartX, mouseY - dragStartY) >= 5.0) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (event.isLeft() && dragCandidate != null) {
+            if (draggedFolder == null && Math.hypot(event.x() - dragStartX, event.y() - dragStartY) >= 5.0) {
                 draggedFolder = dragCandidate;
             }
             if (draggedFolder != null) {
-                dropTarget = folderAt(mouseX, mouseY);
+                dropTarget = folderAt(event.x(), event.y());
                 if (dropTarget != null && (dropTarget.equals(draggedFolder)
                     || dropTarget.startsWith(draggedFolder))) dropTarget = null;
                 return true;
             }
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (button == 0 && dragCandidate != null) {
             boolean wasDragging = draggedFolder != null;
             Path source = draggedFolder;
@@ -174,12 +175,12 @@ public final class OrganizerScreen extends Screen {
             }
             if (wasDragging) return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         for (Map.Entry<Path, FolderBounds> entry : folderBounds.entrySet()) {
             FolderBounds bounds = entry.getValue();
             int color = OrganizerConfig.COLOR_VALUES[config.colorIndex(entry.getKey())];
@@ -197,7 +198,7 @@ public final class OrganizerScreen extends Screen {
             int boxWidth = Math.min(220, font.width(name) + 28);
             graphics.fill(mouseX + 10, mouseY + 10, mouseX + 10 + boxWidth, mouseY + 34, 0xEE20242B);
             graphics.fill(mouseX + 10, mouseY + 10, mouseX + 14, mouseY + 34, 0xFF65D68A);
-            graphics.drawString(font, "▰ " + name, mouseX + 20, mouseY + 18, 0xFFFFFFFF, false);
+            graphics.text(font, "▰ " + name, mouseX + 20, mouseY + 18, 0xFFFFFFFF);
         }
     }
 
