@@ -5,6 +5,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.repository.Pack;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -69,9 +70,21 @@ public final class OrganizerScreen extends Screen {
         }).bounds(controlsLeft + createWidth + backWidth + optionsWidth + gap * 3,
             controlsY, searchButtonWidth, 20).build());
 
+        int actionY = 84;
+        int actionGap = 4;
+        int enableWidth = (rowWidth - actionGap * 2) / 3;
+        int disableWidth = enableWidth;
+        int applyWidth = rowWidth - enableWidth - disableWidth - actionGap * 2;
+        addRenderableWidget(Button.builder(Component.literal("Enable All"), b -> enableAllPacks())
+            .bounds(left, actionY, enableWidth, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Disable All"), b -> disableAllPacks())
+            .bounds(left + enableWidth + actionGap, actionY, disableWidth, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Refresh Packs"), b -> refreshPackRepository())
+            .bounds(left + enableWidth + disableWidth + actionGap * 2, actionY, applyWidth, 20).build());
+
         refreshFolders();
         int rowHeight = 24;
-        int listTop = 92;
+        int listTop = 116;
         int listBottom = Math.max(listTop + rowHeight, height - 48);
         int visibleRows = Math.max(1, (listBottom - listTop) / rowHeight);
         int maxScroll = Math.max(0, folders.size() - visibleRows);
@@ -106,7 +119,7 @@ public final class OrganizerScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (folders.isEmpty()) return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
         int rowHeight = 24;
-        int listTop = 92;
+        int listTop = 116;
         int listBottom = Math.max(listTop + rowHeight, height - 48);
         int visibleRows = Math.max(1, (listBottom - listTop) / rowHeight);
         int maxScroll = Math.max(0, folders.size() - visibleRows);
@@ -125,6 +138,30 @@ public final class OrganizerScreen extends Screen {
 
     private int countPacks(Path folder) {
         return PackFolderIndex.countPacks(folder, true);
+    }
+
+    private void enableAllPacks() {
+        var repository = Minecraft.getInstance().getResourcePackRepository();
+        List<String> ids = repository.getAvailablePacks().stream()
+            .map(Pack::getId)
+            .toList();
+        repository.setSelected(ids);
+        Minecraft.getInstance().reloadResourcePacks();
+    }
+
+    private void disableAllPacks() {
+        var repository = Minecraft.getInstance().getResourcePackRepository();
+        List<String> required = repository.getAvailablePacks().stream()
+            .filter(Pack::isRequired)
+            .map(Pack::getId)
+            .toList();
+        repository.setSelected(required);
+        Minecraft.getInstance().reloadResourcePacks();
+    }
+
+    private void refreshPackRepository() {
+        Minecraft.getInstance().getResourcePackRepository().reload();
+        refreshUi();
     }
 
     private boolean isInsideRoot(Path path) {
