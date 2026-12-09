@@ -8,53 +8,64 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class ResourceOrganizerClient implements ClientModInitializer {
     private static final int BUTTON_WIDTH = 86;
     private static final int BUTTON_HEIGHT = 20;
+    private static final int PADDING = 8;
+    private static final int GAP = 4;
 
     @Override
     public void onInitializeClient() {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (!(screen instanceof PackSelectionScreen)) return;
 
-            int[][] candidates = {
-                {scaledWidth - BUTTON_WIDTH - 8, scaledHeight - BUTTON_HEIGHT - 8},
-                {scaledWidth - BUTTON_WIDTH - 8, 8},
-                {8, scaledHeight - BUTTON_HEIGHT - 8},
-                {8, 8},
-                {scaledWidth / 2 - BUTTON_WIDTH / 2, 8},
-                {scaledWidth / 2 - BUTTON_WIDTH / 2, 34}
-            };
+            int buttonWidth = Math.min(BUTTON_WIDTH, Math.max(1, scaledWidth - PADDING * 2));
+            int buttonHeight = Math.min(BUTTON_HEIGHT, Math.max(1, scaledHeight - PADDING * 2));
             List<AbstractWidget> widgets = Screens.getWidgets(screen);
-            int chosenX = Math.max(4, scaledWidth - BUTTON_WIDTH - 8);
-            int chosenY = Math.max(4, scaledHeight - BUTTON_HEIGHT - 8);
+            int[][] candidates = candidatePositions(scaledWidth, scaledHeight, buttonWidth, buttonHeight);
             for (int[] candidate : candidates) {
-                int x = Math.max(4, Math.min(candidate[0], scaledWidth - BUTTON_WIDTH - 4));
-                int y = Math.max(4, Math.min(candidate[1], scaledHeight - BUTTON_HEIGHT - 4));
-                if (!overlapsButton(widgets, x, y, BUTTON_WIDTH, BUTTON_HEIGHT)) {
-                    chosenX = x;
-                    chosenY = y;
-                    break;
-                }
-            }
+                int x = candidate[0];
+                int y = candidate[1];
+                if (overlapsWidget(widgets, x, y, buttonWidth, buttonHeight)) continue;
 
-            widgets.add(Button.builder(
-                Component.literal("Folders"),
-                button -> client.gui.setScreen(new OrganizerScreen(
-                    screen,
-                    client.getResourcePackDirectory()
-                ))
-            ).bounds(chosenX, chosenY, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+                widgets.add(Button.builder(
+                    Component.literal("Folders"),
+                    button -> client.gui.setScreen(new OrganizerScreen(
+                        screen,
+                        client.getResourcePackDirectory()
+                    ))
+                ).bounds(x, y, buttonWidth, buttonHeight).build());
+                return;
+            }
         });
     }
 
-    private static boolean overlapsButton(
+    private static int[][] candidatePositions(int screenWidth, int screenHeight, int buttonWidth, int buttonHeight) {
+        List<int[]> positions = new ArrayList<>();
+        int maxX = Math.max(PADDING, screenWidth - buttonWidth - PADDING);
+        int maxY = Math.max(PADDING, screenHeight - buttonHeight - PADDING);
+
+        // Prefer the lower-right corner, then the other corners.
+        positions.add(new int[]{maxX, maxY});
+        positions.add(new int[]{maxX, PADDING});
+        positions.add(new int[]{PADDING, maxY});
+        positions.add(new int[]{PADDING, PADDING});
+
+        for (int y = maxY; y >= PADDING; y -= buttonHeight + GAP) {
+            for (int x = maxX; x >= PADDING; x -= buttonWidth + GAP) {
+                positions.add(new int[]{x, y});
+            }
+        }
+        return positions.stream().distinct().toArray(int[][]::new);
+    }
+
+    private static boolean overlapsWidget(
         List<AbstractWidget> widgets, int x, int y, int width, int height
     ) {
         for (AbstractWidget widget : widgets) {
-            if (!(widget instanceof Button)) continue;
             boolean overlaps = x < widget.getX() + widget.getWidth()
                 && x + width > widget.getX()
                 && y < widget.getY() + widget.getHeight()
