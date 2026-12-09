@@ -274,7 +274,7 @@ final class PackManagerScreen extends Screen {
     private record PackEntry(String id, Path path, boolean required) {}
     private record Rect(int x, int y, int width, int height) {
         boolean contains(double mouseX, double mouseY) {
-            return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
+            return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
         }
     }
 
