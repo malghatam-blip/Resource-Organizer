@@ -191,6 +191,7 @@ final class PackManagerScreen extends Screen {
             dragCandidate = pack;
             dragStartX = event.x();
             dragStartY = event.y();
+            return true;
         }
         return super.mouseClicked(event, doubleClick);
     }
@@ -218,11 +219,8 @@ final class PackManagerScreen extends Screen {
             dragCandidate = null;
             draggedPack = null;
             dropTarget = null;
-            if (wasDragging && source != null && destination != null) {
-                movePack(source, destination);
-                return true;
-            }
-            if (wasDragging) return true;
+            if (wasDragging && source != null && destination != null) movePack(source, destination);
+            return true;
         }
         return super.mouseReleased(event);
     }
@@ -347,10 +345,13 @@ final class PackManagerScreen extends Screen {
             int rowHeight = 24;
             int top = 44;
             int visibleRows = Math.max(1, (height - top - 12) / rowHeight);
-            int maxScroll = Math.max(0, folders.size() - visibleRows);
+            List<Path> destinations = folders.stream()
+                .filter(folder -> !folder.equals(target.getParent()))
+                .toList();
+            int maxScroll = Math.max(0, destinations.size() - visibleRows);
             moveScrollOffset = Math.max(0, Math.min(moveScrollOffset, maxScroll));
-            for (int i = moveScrollOffset; i < Math.min(folders.size(), moveScrollOffset + visibleRows); i++) {
-                Path folder = folders.get(i);
+            for (int i = moveScrollOffset; i < Math.min(destinations.size(), moveScrollOffset + visibleRows); i++) {
+                Path folder = destinations.get(i);
                 int y = top + (i - moveScrollOffset) * rowHeight;
                 String name = root.relativize(folder).toString().replace(java.io.File.separatorChar, '/');
                 addRenderableWidget(Button.builder(Component.literal("▰ " + name), b -> {
@@ -363,7 +364,9 @@ final class PackManagerScreen extends Screen {
         @Override
         public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
             int visibleRows = Math.max(1, (height - 56) / 24);
-            int maxScroll = Math.max(0, folders.size() - visibleRows);
+            int destinationCount = (int) folders.stream()
+                .filter(folder -> !folder.equals(target.getParent())).count();
+            int maxScroll = Math.max(0, destinationCount - visibleRows);
             int next = Math.max(0, Math.min(maxScroll, moveScrollOffset - (int) Math.signum(verticalAmount) * 3));
             if (next == moveScrollOffset) return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
             moveScrollOffset = next;
@@ -376,7 +379,9 @@ final class PackManagerScreen extends Screen {
         public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             super.extractRenderState(graphics, mouseX, mouseY, partialTick);
             graphics.text(font, "Choose a destination folder", 12, 32, 0xFFFFFFFF);
-            if (folders.isEmpty()) graphics.text(font, "No folders available", 12, 56, 0xFFB8BEC8);
+            if (folders.stream().noneMatch(folder -> !folder.equals(target.getParent()))) {
+                graphics.text(font, "No destination folders available", 12, 56, 0xFFB8BEC8);
+            }
         }
 
         @Override
@@ -397,6 +402,7 @@ final class PackManagerScreen extends Screen {
         @Override
         protected void init() {
             nameField = new EditBox(font, width / 2 - 110, height / 2 - 12, 220, 20, Component.literal("Pack name"));
+            nameField.setMaxLength(255);
             nameField.setValue(target.getFileName().toString());
             addRenderableWidget(nameField);
             addRenderableWidget(Button.builder(Component.literal("Save"), b -> save())
@@ -408,7 +414,7 @@ final class PackManagerScreen extends Screen {
 
         private void save() {
             PackEntry entry = packs.stream().filter(item -> item.path.equals(target)).findFirst().orElse(null);
-            if (entry == null || entry.required || !safePath(target)) return;
+            if (entry == null || entry.required || !safePath(target) || Files.isSymbolicLink(target)) return;
             String value = nameField.getValue().trim();
             if (!PackFolderIndex.isSafeSingleSegment(value)) return;
             if (Files.isRegularFile(target) && target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")
