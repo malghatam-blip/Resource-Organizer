@@ -458,7 +458,11 @@ final class PackManagerScreen extends Screen {
                 || Files.exists(destination, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
             List<String> oldSelection = new ArrayList<>(Minecraft.getInstance().getResourcePackRepository().getSelectedIds());
             try {
-                Files.move(target, destination, StandardCopyOption.ATOMIC_MOVE);
+                try {
+                    Files.move(target, destination, StandardCopyOption.ATOMIC_MOVE);
+                } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                    Files.move(target, destination);
+                }
                 var repository = Minecraft.getInstance().getResourcePackRepository();
                 repository.reload();
                 Set<String> available = repository.getAvailablePacks().stream()
