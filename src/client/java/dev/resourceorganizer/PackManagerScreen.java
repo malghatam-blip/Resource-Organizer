@@ -410,8 +410,7 @@ final class PackManagerScreen extends Screen {
             PackEntry entry = packs.stream().filter(item -> item.path.equals(target)).findFirst().orElse(null);
             if (entry == null || entry.required || !safePath(target)) return;
             String value = nameField.getValue().trim();
-            if (value.isBlank() || value.equals(".") || value.equals("..")
-                || value.contains("/") || value.contains("\\")) return;
+            if (!PackFolderIndex.isSafeSingleSegment(value)) return;
             if (Files.isRegularFile(target) && target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")
                 && !value.toLowerCase(Locale.ROOT).endsWith(".zip")) value += ".zip";
             Path destination = target.resolveSibling(value).toAbsolutePath().normalize();
@@ -430,7 +429,7 @@ final class PackManagerScreen extends Screen {
                 if (oldSelection.contains(entry.id)) Minecraft.getInstance().reloadResourcePacks();
                 Minecraft.getInstance().gui.setScreen(PackManagerScreen.this);
                 refreshScreen();
-            } catch (IOException | SecurityException exception) {
+            } catch (IOException | SecurityException | IllegalArgumentException exception) {
                 System.err.println("[Resource Organizer] Rename pack failed: " + exception.getMessage());
             }
         }
