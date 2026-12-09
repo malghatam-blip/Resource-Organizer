@@ -22,14 +22,14 @@ import java.util.stream.Stream;
  * Adds packs stored one or more folders below the normal resourcepacks directory
  * to Minecraft's actual PackRepository. Top-level packs remain owned by vanilla.
  */
-final class NestedPackRepositorySource implements RepositorySource {
+public final class NestedPackRepositorySource implements RepositorySource {
     private static final int MAX_DEPTH = 32;
     private static final String ID_PREFIX = "resource-organizer/";
 
     private final Path root;
     private final DirectoryValidator validator = new DirectoryValidator(path -> false);
 
-    NestedPackRepositorySource(Path resourcePackDirectory) {
+    public NestedPackRepositorySource(Path resourcePackDirectory) {
         this.root = resourcePackDirectory.toAbsolutePath().normalize();
     }
 
