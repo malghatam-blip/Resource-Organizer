@@ -152,12 +152,11 @@ final class PackManagerScreen extends Screen {
                 Files.move(source, destination);
             }
             repository.reload();
-            List<String> selected = new ArrayList<>(oldSelection);
-            selected.remove(entry.id);
-            String newId = ID_PREFIX + root.relativize(destination).toString()
-                .replace(java.io.File.separatorChar, '/');
+            Set<String> available = repository.getAvailablePacks().stream()
+                .map(Pack::getId).collect(java.util.stream.Collectors.toSet());
+            List<String> selected = PackFolderIndex.rewriteNestedPackIds(oldSelection, root, source, destination)
+                .stream().filter(available::contains).toList();
             boolean wasSelected = oldSelection.contains(entry.id);
-            if (wasSelected && !selected.contains(newId)) selected.add(newId);
             repository.setSelected(selected);
             if (wasSelected) Minecraft.getInstance().reloadResourcePacks();
             refreshScreen();
