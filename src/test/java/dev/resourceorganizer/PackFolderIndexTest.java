@@ -59,6 +59,20 @@ class PackFolderIndexTest {
         assertTrue(PackFolderIndex.findFolders(root, outside, "", true, "NAME_ASC").isEmpty());
     }
 
+
+    @Test
+    void doesNotTreatDirectoryPacksAsOrganizerFolders() throws IOException {
+        Path root = Files.createDirectory(temporaryDirectory.resolve("resourcepacks"));
+        Path directoryPack = Files.createDirectory(root.resolve("DirectoryPack"));
+        Files.writeString(directoryPack.resolve("pack.mcmeta"), "{}");
+        Files.createDirectory(root.resolve("Category"));
+
+        List<Path> matches = PackFolderIndex.findFolders(root, root, "", false, "NAME_ASC");
+
+        assertEquals(1, matches.size());
+        assertEquals("Category", matches.getFirst().getFileName().toString());
+    }
+
     @Test
     void ignoresHiddenFolders() throws IOException {
         Path root = Files.createDirectory(temporaryDirectory.resolve("resourcepacks"));
