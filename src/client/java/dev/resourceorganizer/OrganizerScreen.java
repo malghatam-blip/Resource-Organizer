@@ -226,7 +226,7 @@ public final class OrganizerScreen extends Screen {
             || Files.isSymbolicLink(source) || Files.isSymbolicLink(destinationFolder)
             || destinationFolder.startsWith(source)) return;
         Path destination = destinationFolder.resolve(source.getFileName()).normalize();
-        if (!destination.startsWith(root) || Files.exists(destination)) return;
+        if (!destination.startsWith(root) || Files.exists(destination, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
         List<String> selectedBeforeMove = new java.util.ArrayList<>(
             Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
         );
@@ -283,7 +283,7 @@ public final class OrganizerScreen extends Screen {
             .map(Pack::getId).collect(java.util.stream.Collectors.toSet());
         List<String> retained = selectedBeforeDelete.stream().filter(available::contains).toList();
         repository.setSelected(retained);
-        Minecraft.getInstance().reloadResourcePacks();
+        if (!retained.equals(selectedBeforeDelete)) Minecraft.getInstance().reloadResourcePacks();
     }
 
     private void refreshNestedPackIds(List<String> selectedBeforeMove, Path source, Path destination) {
@@ -456,7 +456,8 @@ public final class OrganizerScreen extends Screen {
             String value = field.getValue().trim();
             if (value.isBlank() || value.contains("/") || value.contains("\\") || value.equals(".") || value.equals("..")) return;
             Path destination = target.resolveSibling(value).toAbsolutePath().normalize();
-            if (!owner.isInsideRoot(target) || !destination.startsWith(root) || Files.exists(destination)) return;
+            if (!owner.isInsideRoot(target) || !destination.startsWith(root)
+                || Files.exists(destination, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
             try {
                 List<String> selectedBeforeMove = new java.util.ArrayList<>(
                     Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
