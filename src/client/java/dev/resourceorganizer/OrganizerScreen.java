@@ -52,11 +52,11 @@ public final class OrganizerScreen extends Screen {
 
         int controlsY = 60;
         int gap = 4;
-        int createWidth = 94;
-        int backWidth = 68;
-        int optionsWidth = 74;
-        int searchButtonWidth = 60;
-        int controlsWidth = createWidth + backWidth + optionsWidth + searchButtonWidth + gap * 3;
+        int createWidth = rowWidth * 30 / 100;
+        int backWidth = rowWidth * 22 / 100;
+        int optionsWidth = rowWidth * 24 / 100;
+        int searchButtonWidth = rowWidth - createWidth - backWidth - optionsWidth - gap * 3;
+        int controlsWidth = rowWidth;
         int controlsLeft = left + Math.max(0, (rowWidth - controlsWidth) / 2);
         addRenderableWidget(Button.builder(Component.literal("+ Folder"), b -> createFolder())
             .bounds(controlsLeft, controlsY, createWidth, 20).build());
@@ -101,11 +101,6 @@ public final class OrganizerScreen extends Screen {
             y += rowHeight;
         }
 
-        String position = folders.isEmpty() ? "No folders found"
-            : "Folders " + (scrollOffset + 1) + "–" + Math.min(folders.size(), scrollOffset + visibleRows)
-                + " of " + folders.size() + " · Scroll to browse";
-        addRenderableWidget(Button.builder(Component.literal(position), b -> {})
-            .bounds(left, height - 30, rowWidth, 20).build());
     }
 
     @Override
