@@ -3,6 +3,7 @@ package dev.resourceorganizer;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -10,7 +11,8 @@ import java.util.stream.Stream;
 
 /**
  * Safe filesystem discovery for folders and resource packs below the configured
- * resource-pack directory. This class deliberately does not follow symbolic links.
+ * resource-pack directory. Directory packs are treated as atomic packs: their
+ * internal assets are never traversed as organizer folders or separate packs.
  */
 final class PackFolderIndex {
     private static final int MAX_DEPTH = 32;
@@ -20,31 +22,66 @@ final class PackFolderIndex {
     static List<Path> findFolders(Path root, Path current, String query, boolean recursive, String sortMode) {
         Path safeRoot = root.toAbsolutePath().normalize();
         Path safeCurrent = current.toAbsolutePath().normalize();
-        Path start = recursive && !query.isBlank() ? safeRoot : safeCurrent;
+        String needle = query.trim().toLowerCase(Locale.ROOT);
+        Path start = recursive && !needle.isEmpty() ? safeRoot : safeCurrent;
         if (!isSafeChildOrRoot(safeRoot, start) || !Files.isDirectory(start)
             || Files.isSymbolicLink(start)) return List.of();
 
-        String needle = query.trim().toLowerCase(Locale.ROOT);
-        try (Stream<Path> paths = Files.walk(start, MAX_DEPTH)) {
-            Comparator<Path> comparator = switch (sortMode) {
-                case "NAME_DESC" -> Comparator.comparing(
-                    p -> p.getFileName().toString().toLowerCase(Locale.ROOT), Comparator.reverseOrder());
-                case "NEWEST" -> Comparator.comparingLong(PackFolderIndex::modified).reversed();
-                case "OLDEST" -> Comparator.comparingLong(PackFolderIndex::modified);
-                default -> Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT));
-            };
-            return paths.filter(path -> !path.equals(start))
+        List<Path> candidates = recursive && !needle.isEmpty()
+            ? allFolders(safeRoot)
+            : directFolders(start);
+        Comparator<Path> comparator = switch (sortMode) {
+            case "NAME_DESC" -> Comparator.comparing(
+                p -> p.getFileName().toString().toLowerCase(Locale.ROOT), Comparator.reverseOrder());
+            case "NEWEST" -> Comparator.comparingLong(PackFolderIndex::modified).reversed();
+            case "OLDEST" -> Comparator.comparingLong(PackFolderIndex::modified);
+            default -> Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT));
+        };
+
+        return candidates.stream()
+            .filter(path -> recursive && !needle.isEmpty()
+                ? matchesFolderOrPack(path, safeRoot, needle)
+                : path.getParent().equals(start) && (needle.isEmpty()
+                    || path.getFileName().toString().toLowerCase(Locale.ROOT).contains(needle)))
+            .sorted(comparator)
+            .toList();
+    }
+
+    static List<Path> allFolders(Path root) {
+        Path safeRoot = root.toAbsolutePath().normalize();
+        if (!Files.isDirectory(safeRoot) || Files.isSymbolicLink(safeRoot)) return List.of();
+        List<Path> result = new ArrayList<>();
+        try {
+            collectFolders(safeRoot, safeRoot, 0, result);
+        } catch (IOException | SecurityException exception) {
+            return List.of();
+        }
+        return List.copyOf(result);
+    }
+
+    private static void collectFolders(Path folder, Path root, int depth, List<Path> result) throws IOException {
+        if (depth >= MAX_DEPTH || Files.isSymbolicLink(folder) || !isSafeChildOrRoot(root, folder)) return;
+        try (Stream<Path> children = Files.list(folder)) {
+            for (Path child : children.sorted(Comparator.comparing(
+                path -> path.getFileName().toString().toLowerCase(Locale.ROOT))).toList()) {
+                if (!Files.isDirectory(child) || Files.isSymbolicLink(child)
+                    || child.getFileName().toString().startsWith(".")
+                    || Files.isRegularFile(child.resolve("pack.mcmeta"))
+                    || !isSafeChildOrRoot(root, child)) continue;
+                result.add(child);
+                collectFolders(child, root, depth + 1, result);
+            }
+        }
+    }
+
+    private static List<Path> directFolders(Path folder) {
+        try (Stream<Path> children = Files.list(folder)) {
+            return children
                 .filter(Files::isDirectory)
                 .filter(path -> !Files.isSymbolicLink(path))
                 .filter(path -> !path.getFileName().toString().startsWith("."))
                 .filter(path -> !Files.isRegularFile(path.resolve("pack.mcmeta")))
-                .filter(path -> !isInsideDirectoryPack(safeRoot, path))
-                .filter(path -> isSafeChildOrRoot(safeRoot, path))
-                .filter(path -> recursive && !needle.isEmpty()
-                    ? matchesFolderOrPack(path, safeRoot, needle)
-                    : path.getParent().equals(start) && (needle.isEmpty()
-                        || path.getFileName().toString().toLowerCase(Locale.ROOT).contains(needle)))
-                .sorted(comparator)
+                .filter(path -> isSafeChildOrRoot(folder, path))
                 .toList();
         } catch (IOException | SecurityException exception) {
             return List.of();
@@ -53,48 +90,49 @@ final class PackFolderIndex {
 
     static int countPacks(Path folder, boolean recursive) {
         if (!Files.isDirectory(folder) || Files.isSymbolicLink(folder)) return 0;
-        try (Stream<Path> paths = recursive
-                ? Files.walk(folder, MAX_DEPTH)
-                : Files.list(folder)) {
-            return (int) paths
-                .filter(path -> !path.equals(folder))
-                .filter(path -> !Files.isSymbolicLink(path))
-                .filter(path -> !isInsideDirectoryPack(folder.toAbsolutePath().normalize(), path))
-                .filter(path -> (Files.isDirectory(path) && Files.isRegularFile(path.resolve("pack.mcmeta")))
-                    || (Files.isRegularFile(path)
-                        && path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")))
-                .count();
+        try {
+            return countPacksIn(folder, recursive, 0);
         } catch (IOException | SecurityException exception) {
             return 0;
         }
+    }
+
+    private static int countPacksIn(Path folder, boolean recursive, int depth) throws IOException {
+        if (depth >= MAX_DEPTH || Files.isSymbolicLink(folder)) return 0;
+        int count = 0;
+        try (Stream<Path> children = Files.list(folder)) {
+            for (Path child : children.toList()) {
+                if (Files.isSymbolicLink(child)) continue;
+                if (Files.isDirectory(child)) {
+                    if (Files.isRegularFile(child.resolve("pack.mcmeta"))) {
+                        count++;
+                    } else if (recursive) {
+                        count += countPacksIn(child, true, depth + 1);
+                    }
+                } else if (Files.isRegularFile(child)
+                    && child.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     private static boolean matchesFolderOrPack(Path folder, Path root, String needle) {
         String relative = root.relativize(folder.toAbsolutePath().normalize())
             .toString().replace(java.io.File.separatorChar, '/').toLowerCase(Locale.ROOT);
         if (relative.contains(needle)) return true;
-        try (Stream<Path> paths = Files.walk(folder, MAX_DEPTH)) {
-            return paths.filter(path -> !Files.isSymbolicLink(path))
-                .filter(path -> !isInsideDirectoryPack(folder, path))
-                .filter(Files::isRegularFile)
+        try (Stream<Path> children = Files.list(folder)) {
+            return children.filter(path -> !Files.isSymbolicLink(path))
                 .anyMatch(path -> {
                     String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
-                    return (name.endsWith(".zip") || name.equals("pack.mcmeta"))
-                        && path.toString().toLowerCase(Locale.ROOT).contains(needle);
+                    boolean isPack = (Files.isRegularFile(path) && name.endsWith(".zip"))
+                        || (Files.isDirectory(path) && Files.isRegularFile(path.resolve("pack.mcmeta")));
+                    return isPack && name.contains(needle);
                 });
         } catch (IOException | SecurityException exception) {
             return false;
         }
-    }
-
-    private static boolean isInsideDirectoryPack(Path root, Path candidate) {
-        Path parent = candidate.toAbsolutePath().normalize().getParent();
-        while (parent != null && parent.startsWith(root.toAbsolutePath().normalize())) {
-            if (Files.isRegularFile(parent.resolve("pack.mcmeta"))) return true;
-            if (parent.equals(root.toAbsolutePath().normalize())) break;
-            parent = parent.getParent();
-        }
-        return false;
     }
 
     private static boolean isSafeChildOrRoot(Path root, Path candidate) {
