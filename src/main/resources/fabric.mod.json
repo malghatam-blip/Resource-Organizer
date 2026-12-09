@@ -3,7 +3,7 @@
   "id": "resource-organizer",
   "version": "${version}",
   "name": "Resource Organizer",
-  "description": "Folder navigation and organization tools for Minecraft resource packs.",
+  "description": "A client-side Fabric mod that organizes Minecraft resource packs into folders.",
   "authors": ["malghatam-blip"],
   "contact": {
     "sources": "https://github.com/malghatam-blip/Resource-Organizer"
@@ -17,9 +17,9 @@
   },
   "depends": {
     "fabricloader": ">=0.19.3",
-    "minecraft": "26.2",
-    "java": ">=25",
-    "fabric-api": ">=0.161.1"
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": ">=0.141.7"
   },
   "mixins": [
     {
