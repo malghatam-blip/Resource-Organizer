@@ -7,7 +7,7 @@ A client-side Fabric mod for Minecraft Java 26.2 that organizes resource packs i
 ## Install in Dawn Client
 
 1. Download the GitHub Actions artifact named **resource-organizer-fabric-mod-26.2** and extract the ZIP.
-2. Inside it, use **resource-organizer-0.3.0.jar**. Do not import the outer ZIP.
+2. Inside it, use **resource-organizer-fabric-mod-26.2-0.3.0.jar**. Do not import the outer ZIP.
 3. Open your Dawn profile and choose **Open Folder**.
 4. Open (or create) the **mods** folder and place the JAR inside it.
 5. Make sure the profile uses **Fabric 26.2**, then restart Dawn and launch the profile.
