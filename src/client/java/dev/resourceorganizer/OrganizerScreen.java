@@ -158,7 +158,8 @@ public final class OrganizerScreen extends Screen {
             if (draggedFolder == null && Math.hypot(event.x() - dragStartX, event.y() - dragStartY) >= 5.0) {
                 draggedFolder = dragCandidate;
             }
-            if (draggedFolder != null) {
+            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        if (draggedFolder != null) {
                 dropTarget = folderAt(event.x(), event.y());
                 if (dropTarget != null && (dropTarget.equals(draggedFolder)
                     || dropTarget.startsWith(draggedFolder))) dropTarget = null;
@@ -188,7 +189,6 @@ public final class OrganizerScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         for (Map.Entry<Path, FolderBounds> entry : folderBounds.entrySet()) {
             FolderBounds bounds = entry.getValue();
             int color = OrganizerConfig.COLOR_VALUES[config.colorIndex(entry.getKey())];
