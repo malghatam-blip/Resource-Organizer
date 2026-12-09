@@ -14,6 +14,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
@@ -489,12 +492,16 @@ public final class OrganizerScreen extends Screen {
         }
         private void confirmDelete() {
             if (!owner.isInsideRoot(target) || Files.isSymbolicLink(target)) return;
+            List<String> selectedBeforeDelete = new ArrayList<>(
+                Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
+            );
             try (Stream<Path> walk = Files.walk(target)) {
                 for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
                 owner.config.removeFolderSettings(target);
+                owner.refreshRepositoryWithSelection(selectedBeforeDelete, selectedBeforeDelete);
                 Minecraft.getInstance().gui.setScreen(owner);
                 owner.refreshUi();
-            } catch (IOException exception) {
+            } catch (IOException | SecurityException exception) {
                 System.err.println("[Resource Organizer] Delete failed: " + exception.getMessage());
             }
         }
