@@ -121,18 +121,29 @@ final class PackFolderIndex {
     private static boolean matchesFolderOrPack(Path folder, Path root, String needle) {
         String relative = root.relativize(folder.toAbsolutePath().normalize())
             .toString().replace(java.io.File.separatorChar, '/').toLowerCase(Locale.ROOT);
-        if (relative.contains(needle)) return true;
+        return relative.contains(needle) || containsPackName(folder, needle, 0);
+    }
+
+    private static boolean containsPackName(Path folder, String needle, int depth) {
+        if (depth >= MAX_DEPTH || Files.isSymbolicLink(folder)) return false;
         try (Stream<Path> children = Files.list(folder)) {
-            return children.filter(path -> !Files.isSymbolicLink(path))
-                .anyMatch(path -> {
-                    String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
-                    boolean isPack = (Files.isRegularFile(path) && name.endsWith(".zip"))
-                        || (Files.isDirectory(path) && Files.isRegularFile(path.resolve("pack.mcmeta")));
-                    return isPack && name.contains(needle);
-                });
+            for (Path child : children.toList()) {
+                if (Files.isSymbolicLink(child) || child.getFileName().toString().startsWith(".")) continue;
+                String name = child.getFileName().toString().toLowerCase(Locale.ROOT);
+                if (Files.isDirectory(child)) {
+                    if (Files.isRegularFile(child.resolve("pack.mcmeta"))) {
+                        if (name.contains(needle)) return true;
+                    } else if (containsPackName(child, needle, depth + 1)) {
+                        return true;
+                    }
+                } else if (Files.isRegularFile(child) && name.endsWith(".zip") && name.contains(needle)) {
+                    return true;
+                }
+            }
         } catch (IOException | SecurityException exception) {
             return false;
         }
+        return false;
     }
 
     private static boolean isSafeChildOrRoot(Path root, Path candidate) {
