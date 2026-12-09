@@ -21,7 +21,8 @@ final class PackFolderIndex {
         Path safeRoot = root.toAbsolutePath().normalize();
         Path safeCurrent = current.toAbsolutePath().normalize();
         Path start = recursive && !query.isBlank() ? safeRoot : safeCurrent;
-        if (!start.startsWith(safeRoot) || !Files.isDirectory(start)) return List.of();
+        if (!isSafeChildOrRoot(safeRoot, start) || !Files.isDirectory(start)
+            || Files.isSymbolicLink(start)) return List.of();
 
         String needle = query.trim().toLowerCase(Locale.ROOT);
         try (Stream<Path> paths = Files.walk(start, MAX_DEPTH)) {
@@ -36,7 +37,8 @@ final class PackFolderIndex {
                 .filter(Files::isDirectory)
                 .filter(path -> !Files.isSymbolicLink(path))
                 .filter(path -> !path.getFileName().toString().startsWith("."))
-                .filter(path -> path.toAbsolutePath().normalize().startsWith(safeRoot))
+                .filter(path -> !Files.isRegularFile(path.resolve("pack.mcmeta")))
+                .filter(path -> isSafeChildOrRoot(safeRoot, path))
                 .filter(path -> recursive && !needle.isEmpty()
                     ? matchesFolderOrPack(path, safeRoot, needle)
                     : path.getParent().equals(start) && (needle.isEmpty()
@@ -77,6 +79,17 @@ final class PackFolderIndex {
                     return (name.endsWith(".zip") || name.equals("pack.mcmeta"))
                         && path.toString().toLowerCase(Locale.ROOT).contains(needle);
                 });
+        } catch (IOException | SecurityException exception) {
+            return false;
+        }
+    }
+
+    private static boolean isSafeChildOrRoot(Path root, Path candidate) {
+        Path normalizedRoot = root.toAbsolutePath().normalize();
+        Path normalizedCandidate = candidate.toAbsolutePath().normalize();
+        if (!normalizedCandidate.startsWith(normalizedRoot)) return false;
+        try {
+            return normalizedCandidate.toRealPath().startsWith(normalizedRoot.toRealPath());
         } catch (IOException | SecurityException exception) {
             return false;
         }
