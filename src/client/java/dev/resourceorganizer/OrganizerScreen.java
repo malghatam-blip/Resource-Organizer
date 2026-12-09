@@ -327,7 +327,7 @@ public final class OrganizerScreen extends Screen {
 
     private boolean isInsideRoot(Path path) {
         Path normalized = path.toAbsolutePath().normalize();
-        return normalized.startsWith(root) && !normalized.equals(root);
+        return !normalized.equals(root) && PackFolderIndex.isSafeChildOrRoot(root, normalized);
     }
 
     void openFolder(Path folder) {
@@ -351,6 +351,7 @@ public final class OrganizerScreen extends Screen {
     }
 
     private void createFolder() {
+        if (!PackFolderIndex.isSafeChildOrRoot(root, current) || Files.isSymbolicLink(current)) return;
         try {
             String base = "New Folder";
             Path candidate = current.resolve(base);
