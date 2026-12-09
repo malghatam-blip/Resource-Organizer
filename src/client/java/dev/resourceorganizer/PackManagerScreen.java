@@ -55,8 +55,8 @@ final class PackManagerScreen extends Screen {
             refreshScreen();
         }).bounds(width - 80, 8, 72, 20).build());
 
-        int panelGap = 12;
-        int panelWidth = Math.max(120, (width - 3 * panelGap) / 2);
+        int panelGap = 8;
+        int panelWidth = Math.max(72, (width - 3 * panelGap) / 2);
         int leftX = panelGap;
         int rightX = leftX + panelWidth + panelGap;
         int top = 48;
@@ -67,7 +67,7 @@ final class PackManagerScreen extends Screen {
 
         for (int i = scrollOffset; i < Math.min(packs.size(), scrollOffset + visibleRows); i++) {
             PackEntry entry = packs.get(i);
-            int y = top + i * rowHeight;
+            int y = top + (i - scrollOffset) * rowHeight;
             Rect rect = new Rect(leftX, y, panelWidth, 20);
             packRects.put(entry.path, rect);
             boolean active = Minecraft.getInstance().getResourcePackRepository()
