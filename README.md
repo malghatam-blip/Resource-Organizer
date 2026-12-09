@@ -2,6 +2,21 @@
 
 A client-side Fabric mod for Minecraft Java 26.2 that organizes resource packs into folders and adds pack-management tools.
 
+> **This is a Fabric MOD, not a resource pack.** Install the JAR file in a Fabric profile's mods folder. Do not put the GitHub Actions ZIP or the JAR in resourcepacks.
+
+## Install in Dawn Client
+
+1. Download the GitHub Actions artifact named **resource-organizer-fabric-mod-26.2** and extract the ZIP.
+2. Inside it, use **resource-organizer-0.3.0.jar**. Do not import the outer ZIP.
+3. Open your Dawn profile and choose **Open Folder**.
+4. Open (or create) the **mods** folder and place the JAR inside it.
+5. Make sure the profile uses **Fabric 26.2**, then restart Dawn and launch the profile.
+6. In Dawn's content manager, look under **Mods**, not **Resource Packs**.
+
+If you previously imported the file as a Resource Pack, remove that incorrect entry first. Then install the extracted JAR using the steps above.
+
+For a different launcher, place the same JAR in that Fabric instance's mods folder. Never put it in resourcepacks.
+
 ## Target toolchain
 
 - Minecraft Java: 26.2
@@ -36,13 +51,9 @@ The mod uses Fabric screen events and targeted mixins; it does not require Resou
 
 ## Build and tests
 
-Use JDK 25 and Gradle 9.6.1:
+Use JDK 25 and Gradle 9.6.1. Run: **gradle build --no-daemon**
 
-```bash
-gradle build --no-daemon
-```
-
-The build runs the JUnit regression tests. GitHub Actions uploads the JAR only when the full build succeeds.
+The build runs the JUnit regression tests. GitHub Actions uploads the installable Fabric mod JAR in a ZIP artifact named **resource-organizer-fabric-mod-26.2**.
 
 ## Development status
 
