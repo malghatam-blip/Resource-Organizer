@@ -275,6 +275,16 @@ public final class OrganizerScreen extends Screen {
         return PackFolderIndex.countPacks(folder, true);
     }
 
+    private void refreshRepositoryAfterDelete(List<String> selectedBeforeDelete) {
+        var repository = Minecraft.getInstance().getResourcePackRepository();
+        repository.reload();
+        java.util.Set<String> available = repository.getAvailablePacks().stream()
+            .map(Pack::getId).collect(java.util.stream.Collectors.toSet());
+        List<String> retained = selectedBeforeDelete.stream().filter(available::contains).toList();
+        repository.setSelected(retained);
+        Minecraft.getInstance().reloadResourcePacks();
+    }
+
     private void refreshNestedPackIds(List<String> selectedBeforeMove, Path source, Path destination) {
         var repository = Minecraft.getInstance().getResourcePackRepository();
         String oldPrefix = "resource-organizer/" + root.relativize(source.toAbsolutePath().normalize())
@@ -498,7 +508,7 @@ public final class OrganizerScreen extends Screen {
             try (Stream<Path> walk = Files.walk(target)) {
                 for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
                 owner.config.removeFolderSettings(target);
-                owner.refreshRepositoryWithSelection(selectedBeforeDelete, selectedBeforeDelete);
+                owner.refreshRepositoryAfterDelete(selectedBeforeDelete);
                 Minecraft.getInstance().gui.setScreen(owner);
                 owner.refreshUi();
             } catch (IOException | SecurityException exception) {
