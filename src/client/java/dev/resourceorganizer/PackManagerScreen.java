@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /** Dedicated nested-pack view with shift-click activation and drag-to-folder moves. */
@@ -139,7 +140,7 @@ final class PackManagerScreen extends Screen {
             || !Files.exists(source) || !Files.isDirectory(destinationFolder)
             || Files.isSymbolicLink(source) || Files.isSymbolicLink(destinationFolder)) return;
         Path destination = destinationFolder.resolve(source.getFileName()).toAbsolutePath().normalize();
-        if (!destination.startsWith(root) || Files.exists(destination)) return;
+        if (!destination.startsWith(root) || Files.exists(destination, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
 
         PackEntry entry = packs.stream().filter(item -> item.path.equals(source)).findFirst().orElse(null);
         if (entry == null || entry.required) return;
