@@ -159,6 +159,17 @@ final class PackFolderIndex {
         return false;
     }
 
+    static boolean isSafeSingleSegment(String value) {
+        if (value == null || value.isBlank() || value.equals(".") || value.equals("..")
+            || value.contains("/") || value.contains("\\\\") || value.indexOf('\0') >= 0) return false;
+        try {
+            Path segment = Path.of(value);
+            return !segment.isAbsolute() && segment.getNameCount() == 1;
+        } catch (java.nio.file.InvalidPathException exception) {
+            return false;
+        }
+    }
+
     static boolean isSafeChildOrRoot(Path root, Path candidate) {
         Path normalizedRoot = root.toAbsolutePath().normalize();
         Path normalizedCandidate = candidate.toAbsolutePath().normalize();
