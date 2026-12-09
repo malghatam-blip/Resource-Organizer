@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -106,10 +107,11 @@ final class PackManagerScreen extends Screen {
             folders = walk.filter(path -> !path.equals(root))
                 .filter(Files::isDirectory)
                 .filter(path -> !Files.isSymbolicLink(path))
+                .filter(path -> !path.getFileName().toString().startsWith("."))
                 .filter(path -> !Files.exists(path.resolve("pack.mcmeta")))
                 .filter(path -> !insideDirectoryPack(path))
                 .filter(path -> safePath(path))
-                .sorted(Comparator.comparing(path -> root.relativize(path).toString().toLowerCase()))
+                .sorted(Comparator.comparing(path -> root.relativize(path).toString().toLowerCase(Locale.ROOT)))
                 .toList();
         } catch (IOException | SecurityException exception) {
             folders = List.of();
@@ -170,15 +172,14 @@ final class PackManagerScreen extends Screen {
                 Files.move(source, destination);
             }
             repository.reload();
-            if (oldSelection.contains(entry.id)) {
-                List<String> selected = new ArrayList<>(repository.getSelectedIds());
-                selected.remove(entry.id);
-                String newId = ID_PREFIX + root.relativize(destination).toString()
-                    .replace(java.io.File.separatorChar, '/');
-                if (!selected.contains(newId)) selected.add(newId);
-                repository.setSelected(selected);
-                Minecraft.getInstance().reloadResourcePacks();
-            }
+            List<String> selected = new ArrayList<>(oldSelection);
+            selected.remove(entry.id);
+            String newId = ID_PREFIX + root.relativize(destination).toString()
+                .replace(java.io.File.separatorChar, '/');
+            boolean wasSelected = oldSelection.contains(entry.id);
+            if (wasSelected && !selected.contains(newId)) selected.add(newId);
+            repository.setSelected(selected);
+            if (wasSelected) Minecraft.getInstance().reloadResourcePacks();
             refreshScreen();
         } catch (IOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Move pack failed: " + exception.getMessage());
