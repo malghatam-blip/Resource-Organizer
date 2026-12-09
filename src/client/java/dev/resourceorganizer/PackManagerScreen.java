@@ -1,0 +1,291 @@
+package dev.resourceorganizer;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.repository.Pack;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/** Dedicated nested-pack view with shift-click activation and drag-to-folder moves. */
+final class PackManagerScreen extends Screen {
+    private static final String ID_PREFIX = "resource-organizer/";
+    private final OrganizerScreen owner;
+    private final Path root;
+    private final Map<Path, Rect> packRects = new LinkedHashMap<>();
+    private final Map<Path, Rect> folderRects = new LinkedHashMap<>();
+    private List<PackEntry> packs = List.of();
+    private List<Path> folders = List.of();
+    private Path dragCandidate;
+    private Path draggedPack;
+    private Path dropTarget;
+    private double dragStartX;
+    private double dragStartY;
+
+    PackManagerScreen(OrganizerScreen owner, Path root) {
+        super(Component.literal("Resource Organizer — Packs"));
+        this.owner = owner;
+        this.root = root.toAbsolutePath().normalize();
+    }
+
+    @Override
+    protected void init() {
+        packRects.clear();
+        folderRects.clear();
+        refreshData();
+        addRenderableWidget(Button.builder(Component.literal("Back"), b -> Minecraft.getInstance().gui.setScreen(owner))
+            .bounds(8, 8, 72, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> {
+            Minecraft.getInstance().getResourcePackRepository().reload();
+            refreshScreen();
+        }).bounds(width - 80, 8, 72, 20).build());
+
+        int panelGap = 12;
+        int panelWidth = Math.max(120, (width - 3 * panelGap) / 2);
+        int leftX = panelGap;
+        int rightX = leftX + panelWidth + panelGap;
+        int top = 48;
+        int rowHeight = 24;
+        int visibleRows = Math.max(1, (height - top - 16) / rowHeight);
+
+        for (int i = 0; i < Math.min(visibleRows, packs.size()); i++) {
+            PackEntry entry = packs.get(i);
+            int y = top + i * rowHeight;
+            Rect rect = new Rect(leftX, y, panelWidth, 20);
+            packRects.put(entry.path, rect);
+            boolean active = Minecraft.getInstance().getResourcePackRepository()
+                .getSelectedIds().contains(entry.id);
+            String label = (active ? "✓ " : "○ ") + entry.path.getFileName();
+            if (entry.required) label += " [Required]";
+            addRenderableWidget(Button.builder(Component.literal(label), b -> {})
+                .bounds(rect.x, rect.y, rect.width, rect.height).build());
+        }
+
+        for (int i = 0; i < Math.min(visibleRows, folders.size()); i++) {
+            Path folder = folders.get(i);
+            int y = top + i * rowHeight;
+            Rect rect = new Rect(rightX, y, panelWidth, 20);
+            folderRects.put(folder, rect);
+            String relative = root.relativize(folder).toString().replace(java.io.File.separatorChar, '/');
+            addRenderableWidget(Button.builder(Component.literal("▰ " + relative), b -> {})
+                .bounds(rect.x, rect.y, rect.width, rect.height).build());
+        }
+    }
+
+    private void refreshData() {
+        var repository = Minecraft.getInstance().getResourcePackRepository();
+        List<PackEntry> found = new ArrayList<>();
+        for (Pack pack : repository.getAvailablePacks()) {
+            String id = pack.getId();
+            if (!id.startsWith(ID_PREFIX)) continue;
+            String relative = id.substring(ID_PREFIX.length()).replace('/', java.io.File.separatorChar);
+            Path path = root.resolve(relative).toAbsolutePath().normalize();
+            if (!path.startsWith(root) || !Files.exists(path) || Files.isSymbolicLink(path)) continue;
+            found.add(new PackEntry(id, path, pack.isRequired()));
+        }
+        found.sort(Comparator.comparing(entry -> entry.path.toString().toLowerCase()));
+        packs = List.copyOf(found);
+
+        try (Stream<Path> walk = Files.walk(root, 32)) {
+            folders = walk.filter(path -> !path.equals(root))
+                .filter(Files::isDirectory)
+                .filter(path -> !Files.isSymbolicLink(path))
+                .filter(path -> !Files.exists(path.resolve("pack.mcmeta")))
+                .filter(path -> safePath(path))
+                .sorted(Comparator.comparing(path -> root.relativize(path).toString().toLowerCase()))
+                .toList();
+        } catch (IOException | SecurityException exception) {
+            folders = List.of();
+        }
+    }
+
+    private boolean safePath(Path path) {
+        try {
+            return path.toAbsolutePath().normalize().startsWith(root)
+                && path.toRealPath().startsWith(root.toRealPath());
+        } catch (IOException | SecurityException exception) {
+            return false;
+        }
+    }
+
+    private void refreshScreen() {
+        clearWidgets();
+        init();
+    }
+
+    private void togglePack(Path path) {
+        PackEntry entry = packs.stream().filter(item -> item.path.equals(path)).findFirst().orElse(null);
+        if (entry == null || entry.required) return;
+        var repository = Minecraft.getInstance().getResourcePackRepository();
+        List<String> selected = new ArrayList<>(repository.getSelectedIds());
+        if (selected.contains(entry.id)) selected.remove(entry.id);
+        else selected.add(entry.id);
+        repository.setSelected(selected);
+        Minecraft.getInstance().reloadResourcePacks();
+        refreshScreen();
+    }
+
+    private void movePack(Path source, Path destinationFolder) {
+        if (!safePath(source) || !safePath(destinationFolder)
+            || !Files.exists(source) || !Files.isDirectory(destinationFolder)
+            || Files.isSymbolicLink(source) || Files.isSymbolicLink(destinationFolder)) return;
+        Path destination = destinationFolder.resolve(source.getFileName()).toAbsolutePath().normalize();
+        if (!destination.startsWith(root) || Files.exists(destination)) return;
+
+        PackEntry entry = packs.stream().filter(item -> item.path.equals(source)).findFirst().orElse(null);
+        if (entry == null || entry.required) return;
+        var repository = Minecraft.getInstance().getResourcePackRepository();
+        Set<String> oldSelection = Set.copyOf(repository.getSelectedIds());
+        try {
+            try {
+                Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+                Files.move(source, destination);
+            }
+            repository.reload();
+            if (oldSelection.contains(entry.id)) {
+                List<String> selected = new ArrayList<>(repository.getSelectedIds());
+                selected.remove(entry.id);
+                String newId = ID_PREFIX + root.relativize(destination).toString()
+                    .replace(java.io.File.separatorChar, '/');
+                if (!selected.contains(newId)) selected.add(newId);
+                repository.setSelected(selected);
+                Minecraft.getInstance().reloadResourcePacks();
+            }
+            refreshScreen();
+        } catch (IOException | SecurityException exception) {
+            System.err.println("[Resource Organizer] Move pack failed: " + exception.getMessage());
+        }
+    }
+
+    private Path packAt(double x, double y) {
+        for (Map.Entry<Path, Rect> entry : packRects.entrySet()) {
+            if (entry.getValue().contains(x, y)) return entry.getKey();
+        }
+        return null;
+    }
+
+    private Path folderAt(double x, double y) {
+        for (Map.Entry<Path, Rect> entry : folderRects.entrySet()) {
+            if (entry.getValue().contains(x, y)) return entry.getKey();
+        }
+        return null;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        Path pack = packAt(mouseX, mouseY);
+        if (button == 1 && pack != null) {
+            Minecraft.getInstance().gui.setScreen(new PackContextMenu(this, pack));
+            return true;
+        }
+        if (button == 0 && pack != null && hasShiftDown()) {
+            togglePack(pack);
+            return true;
+        }
+        if (button == 0 && pack != null) {
+            dragCandidate = pack;
+            dragStartX = mouseX;
+            dragStartY = mouseY;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0 && dragCandidate != null) {
+            if (draggedPack == null && Math.hypot(mouseX - dragStartX, mouseY - dragStartY) >= 5.0) {
+                draggedPack = dragCandidate;
+            }
+            if (draggedPack != null) {
+                dropTarget = folderAt(mouseX, mouseY);
+                return true;
+            }
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && dragCandidate != null) {
+            boolean wasDragging = draggedPack != null;
+            Path source = draggedPack;
+            Path destination = dropTarget;
+            dragCandidate = null;
+            draggedPack = null;
+            dropTarget = null;
+            if (wasDragging && source != null && destination != null) {
+                movePack(source, destination);
+                return true;
+            }
+            if (wasDragging) return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.drawString(font, "Nested resource packs", 12, 34, 0xFFFFFFFF, false);
+        graphics.drawString(font, "Folders — drop a pack here to move it", Math.max(140, width / 2 + 6), 34, 0xFFB8BEC8, false);
+        for (Map.Entry<Path, Rect> entry : folderRects.entrySet()) {
+            Rect rect = entry.getValue();
+            int color = 0xFF65D68A;
+            if (entry.getKey().equals(dropTarget)) {
+                graphics.fill(rect.x, rect.y, rect.x + rect.width, rect.y + 2, color);
+                graphics.fill(rect.x, rect.y + rect.height - 2, rect.x + rect.width, rect.y + rect.height, color);
+                graphics.fill(rect.x, rect.y, rect.x + 2, rect.y + rect.height, color);
+                graphics.fill(rect.x + rect.width - 2, rect.y, rect.x + rect.width, rect.y + rect.height, color);
+            }
+        }
+        if (draggedPack != null) {
+            String name = draggedPack.getFileName().toString();
+            int boxWidth = Math.min(240, font.width(name) + 32);
+            graphics.fill(mouseX + 10, mouseY + 10, mouseX + 10 + boxWidth, mouseY + 34, 0xEE20242B);
+            graphics.fill(mouseX + 10, mouseY + 10, mouseX + 14, mouseY + 34, 0xFF65D68A);
+            graphics.drawString(font, "▣ " + name, mouseX + 20, mouseY + 18, 0xFFFFFFFF, false);
+        }
+    }
+
+    private record PackEntry(String id, Path path, boolean required) {}
+    private record Rect(int x, int y, int width, int height) {
+        boolean contains(double mouseX, double mouseY) {
+            return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
+        }
+    }
+
+    private final class PackContextMenu extends Screen {
+        private final PackManagerScreen ownerScreen;
+        private final Path target;
+        PackContextMenu(PackManagerScreen ownerScreen, Path target) {
+            super(Component.literal("Pack actions"));
+            this.ownerScreen = ownerScreen;
+            this.target = target;
+        }
+        @Override
+        protected void init() {
+            int x = width / 2 - 100;
+            int y = height / 2 - 30;
+            addRenderableWidget(Button.builder(Component.literal("Toggle activation"), b -> {
+                Minecraft.getInstance().gui.setScreen(ownerScreen);
+                ownerScreen.togglePack(target);
+            }).bounds(x, y, 200, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> Minecraft.getInstance().gui.setScreen(ownerScreen))
+                .bounds(x, y + 24, 200, 20).build());
+        }
+        @Override
+        public void onClose() { Minecraft.getInstance().gui.setScreen(ownerScreen); }
+    }
+}
