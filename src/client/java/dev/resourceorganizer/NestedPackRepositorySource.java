@@ -50,7 +50,7 @@ public final class NestedPackRepositorySource implements RepositorySource {
             entries.filter(Files::isDirectory)
                 .filter(path -> !Files.isSymbolicLink(path))
                 .filter(path -> !path.getFileName().toString().startsWith("."))
-                .filter(path -> !Files.isRegularFile(path.resolve("pack.mcmeta")))
+                .filter(path -> !PackFolderIndex.hasPackMetadata(path))
                 .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)))
                 .forEach(folder -> scanContainer(folder, result, 1));
         } catch (IOException | RuntimeException exception) {
@@ -60,7 +60,7 @@ public final class NestedPackRepositorySource implements RepositorySource {
 
     private void scanContainer(Path folder, Consumer<Pack> result, int depth) {
         if (depth > MAX_DEPTH || Files.isSymbolicLink(folder)
-            || !Files.isDirectory(folder) || Files.isRegularFile(folder.resolve("pack.mcmeta"))
+            || !Files.isDirectory(folder) || PackFolderIndex.hasPackMetadata(folder)
             || !PackFolderIndex.isSafeChildOrRoot(root, folder)) return;
 
         try {
