@@ -292,6 +292,10 @@ public final class OrganizerScreen extends Screen {
         refreshUi();
     }
 
+    int folderColor(Path folder) {
+        return OrganizerConfig.COLOR_VALUES[config.colorIndex(folder)];
+    }
+
     private boolean isInsideRoot(Path path) {
         Path normalized = path.toAbsolutePath().normalize();
         return normalized.startsWith(root) && !normalized.equals(root);
