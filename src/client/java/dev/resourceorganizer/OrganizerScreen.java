@@ -148,6 +148,7 @@ public final class OrganizerScreen extends Screen {
             dragCandidate = hovered;
             dragStartX = event.x();
             dragStartY = event.y();
+            return true;
         }
         return super.mouseClicked(event, doubleClick);
     }
@@ -177,11 +178,13 @@ public final class OrganizerScreen extends Screen {
             dragCandidate = null;
             draggedFolder = null;
             dropTarget = null;
-            if (wasDragging && source != null && destination != null) {
-                moveFolderInto(source, destination);
+            if (wasDragging) {
+                if (source != null && destination != null) moveFolderInto(source, destination);
+                refreshUi();
                 return true;
             }
-            if (wasDragging) return true;
+            if (source != null) openFolder(source);
+            return true;
         }
         return super.mouseReleased(event);
     }
@@ -444,6 +447,7 @@ public final class OrganizerScreen extends Screen {
         @Override
         protected void init() {
             field = new EditBox(font, width / 2 - 100, height / 2 - 10, 200, 20, Component.literal("Folder name"));
+            field.setMaxLength(255);
             field.setValue(target.getFileName().toString());
             addRenderableWidget(field);
             addRenderableWidget(Button.builder(Component.literal("Save"), b -> saveName())
@@ -454,6 +458,7 @@ public final class OrganizerScreen extends Screen {
         }
 
         private void saveName() {
+            if (!Files.isDirectory(target) || Files.isSymbolicLink(target)) return;
             String value = field.getValue().trim();
             if (!PackFolderIndex.isSafeSingleSegment(value)) return;
             Path destination = target.resolveSibling(value).toAbsolutePath().normalize();
