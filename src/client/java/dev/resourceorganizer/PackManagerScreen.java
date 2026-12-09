@@ -409,7 +409,9 @@ final class PackManagerScreen extends Screen {
         @Override
         protected void init() {
             nameField = new EditBox(font, width / 2 - 110, height / 2 - 12, 220, 20, Component.literal("Pack name"));
-            nameField.setMaxLength(255);
+            boolean zipPack = Files.isRegularFile(target)
+                && target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip");
+            nameField.setMaxLength(zipPack ? 251 : 255);
             nameField.setValue(target.getFileName().toString());
             addRenderableWidget(nameField);
             addRenderableWidget(Button.builder(Component.literal("Save"), b -> save())
@@ -424,8 +426,12 @@ final class PackManagerScreen extends Screen {
             if (entry == null || entry.required || !safePath(target) || Files.isSymbolicLink(target)) return;
             String value = nameField.getValue().trim();
             if (!PackFolderIndex.isSafeSingleSegment(value)) return;
-            if (Files.isRegularFile(target) && target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")
-                && !value.toLowerCase(Locale.ROOT).endsWith(".zip")) value += ".zip";
+            if (Files.isRegularFile(target)
+                && target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")) {
+                value = value.toLowerCase(Locale.ROOT).endsWith(".zip")
+                    ? value.substring(0, value.length() - 4) + ".zip"
+                    : value + ".zip";
+            }
             Path destination = target.resolveSibling(value).toAbsolutePath().normalize();
             if (!destination.startsWith(root) || destination.equals(target)
                 || Files.exists(destination, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
