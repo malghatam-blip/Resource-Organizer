@@ -89,11 +89,12 @@ public final class NestedPackRepositorySource implements RepositorySource {
             try (Stream<Path> children = Files.list(folder)) {
                 children.filter(Files::isDirectory)
                     .filter(path -> !Files.isSymbolicLink(path))
-                    .filter(path -> !Files.exists(path.resolve("pack.mcmeta")))
-                    .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase()))
+                    .filter(path -> !path.getFileName().toString().startsWith("."))
+                    .filter(path -> !Files.isRegularFile(path.resolve("pack.mcmeta")))
+                    .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)))
                     .forEach(child -> scanContainer(child, result, depth + 1));
             }
-        } catch (IOException | UncheckedIOException | SecurityException exception) {
+        } catch (IOException | RuntimeException exception) {
             System.err.println("[Resource Organizer] Could not scan folder "
                 + folder + ": " + exception.getMessage());
         }
