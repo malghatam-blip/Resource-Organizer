@@ -73,6 +73,7 @@ public final class ResourceOrganizerClient implements ClientModInitializer {
         List<AbstractWidget> widgets, int x, int y, int width, int height
     ) {
         for (AbstractWidget widget : widgets) {
+            if (!widget.visible) continue;
             boolean overlaps = x < widget.getX() + widget.getWidth()
                 && x + width > widget.getX()
                 && y < widget.getY() + widget.getHeight()
