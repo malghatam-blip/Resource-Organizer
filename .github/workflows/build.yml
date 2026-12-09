@@ -1,4 +1,4 @@
-name: Build Resource Organizer
+name: Build Resource Organizer (Fabric 1.21.11)
 
 on:
   push:
@@ -16,17 +16,17 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: microsoft
-          java-version: '25'
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.6.1'
-      - name: Build mod
+          gradle-version: '9.2.1'
+      - name: Build and test mod
         run: gradle build --no-daemon
       - name: Verify installable Fabric mod JAR
         shell: bash
         run: |
           set -euo pipefail
-          jar_file="build/libs/resource-organizer-fabric-mod-26.2-0.3.0.jar"
+          jar_file="build/libs/resource-organizer-fabric-mod-1.21.11-0.3.0.jar"
           test -f "$jar_file"
           jar tf "$jar_file" | grep -qx 'fabric.mod.json'
           if jar tf "$jar_file" | grep -qx 'pack.mcmeta'; then
@@ -34,11 +34,11 @@ jobs:
             exit 1
           fi
           unzip -p "$jar_file" fabric.mod.json | grep -q '"id": "resource-organizer"'
-          echo "Verified: $jar_file is packaged as a Fabric mod."
+          unzip -p "$jar_file" fabric.mod.json | grep -q '"minecraft": "1.21.11"'
+          echo "Verified: $jar_file is a Fabric mod for Minecraft 1.21.11."
       - name: Upload installable Fabric mod
         uses: actions/upload-artifact@v7
         with:
-          name: resource-organizer-fabric-mod-26.2
-          path: |
-            build/libs/resource-organizer-fabric-mod-26.2-0.3.0.jar
+          name: resource-organizer-fabric-mod-1.21.11
+          path: build/libs/resource-organizer-fabric-mod-1.21.11-0.3.0.jar
           if-no-files-found: error

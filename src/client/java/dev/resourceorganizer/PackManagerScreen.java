@@ -1,8 +1,8 @@
 package dev.resourceorganizer;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphics;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -53,7 +53,7 @@ final class PackManagerScreen extends Screen {
         Set<String> selectedIds = new HashSet<>(
             Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
         );
-        addRenderableWidget(Button.builder(Component.literal("Back"), b -> Minecraft.getInstance().gui.setScreen(owner))
+        addRenderableWidget(Button.builder(Component.literal("Back"), b -> Minecraft.getInstance().setScreen(owner))
             .bounds(8, 8, 72, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> {
             Minecraft.getInstance().getResourcePackRepository().reload();
@@ -199,42 +199,42 @@ final class PackManagerScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        Path pack = packAt(event.x(), event.y());
-        if (event.isRight() && pack != null) {
-            Minecraft.getInstance().gui.setScreen(new PackContextMenu(this, pack));
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        Path pack = packAt(mouseX, mouseY);
+        if (button == GLFW.GLFW_MOUSE_BUTTON_2 && pack != null) {
+            Minecraft.getInstance().setScreen(new PackContextMenu(this, pack));
             return true;
         }
-        if (event.isLeft() && pack != null && event.hasShiftDown()) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_1 && pack != null && event.hasShiftDown()) {
             togglePack(pack);
             return true;
         }
-        if (event.isLeft() && pack != null) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_1 && pack != null) {
             dragCandidate = pack;
-            dragStartX = event.x();
-            dragStartY = event.y();
+            dragStartX = mouseX;
+            dragStartY = mouseY;
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (event.isLeft() && dragCandidate != null) {
-            if (draggedPack == null && Math.hypot(event.x() - dragStartX, event.y() - dragStartY) >= 5.0) {
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_1 && dragCandidate != null) {
+            if (draggedPack == null && Math.hypot(mouseX - dragStartX, mouseY - dragStartY) >= 5.0) {
                 draggedPack = dragCandidate;
             }
             if (draggedPack != null) {
-                dropTarget = folderAt(event.x(), event.y());
+                dropTarget = folderAt(mouseX, mouseY);
                 return true;
             }
         }
-        return super.mouseDragged(event, dragX, dragY);
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.isLeft() && dragCandidate != null) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_1 && dragCandidate != null) {
             boolean wasDragging = draggedPack != null;
             Path source = draggedPack;
             Path destination = dropTarget;
@@ -244,11 +244,11 @@ final class PackManagerScreen extends Screen {
             if (wasDragging && source != null && destination != null) movePack(source, destination);
             return true;
         }
-        return super.mouseReleased(event);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         for (Map.Entry<Path, Rect> entry : folderRects.entrySet()) {
             Rect rect = entry.getValue();
             int color = owner.folderColor(entry.getKey());
@@ -263,17 +263,17 @@ final class PackManagerScreen extends Screen {
                 graphics.fill(rect.x + rect.width - 2, rect.y, rect.x + rect.width, rect.y + rect.height, border);
             }
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.text(font, "Nested resource packs", 12, 34, 0xFFFFFFFF);
-        graphics.text(font, "Folders — drop a pack here to move it", Math.max(140, width / 2 + 6), 34, 0xFFB8BEC8);
-        if (packs.isEmpty()) graphics.text(font, "No nested packs found", 16, 58, 0xFFB8BEC8);
-        if (folders.isEmpty()) graphics.text(font, "No folder drop targets", Math.max(140, width / 2 + 12), 58, 0xFFB8BEC8);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.drawString(font, "Nested resource packs", 12, 34, 0xFFFFFFFF);
+        graphics.drawString(font, "Folders — drop a pack here to move it", Math.max(140, width / 2 + 6), 34, 0xFFB8BEC8);
+        if (packs.isEmpty()) graphics.drawString(font, "No nested packs found", 16, 58, 0xFFB8BEC8);
+        if (folders.isEmpty()) graphics.drawString(font, "No folder drop targets", Math.max(140, width / 2 + 12), 58, 0xFFB8BEC8);
         if (draggedPack != null) {
             String name = draggedPack.getFileName().toString();
             int boxWidth = Math.min(240, font.width(name) + 32);
             graphics.fill(mouseX + 10, mouseY + 10, mouseX + 10 + boxWidth, mouseY + 34, 0xEE20242B);
             graphics.fill(mouseX + 10, mouseY + 10, mouseX + 14, mouseY + 34, 0xFF65D68A);
-            graphics.text(font, "▣ " + name, mouseX + 20, mouseY + 18, 0xFFFFFFFF);
+            graphics.drawString(font, "▣ " + name, mouseX + 20, mouseY + 18, 0xFFFFFFFF);
         }
     }
 
@@ -290,7 +290,7 @@ final class PackManagerScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().gui.setScreen(owner);
+        Minecraft.getInstance().setScreen(owner);
     }
 
     private record PackEntry(String id, Path path, boolean required) {}
@@ -314,7 +314,7 @@ final class PackManagerScreen extends Screen {
         protected void init() {
             PackEntry entry = ownerScreen.packs.stream().filter(item -> item.path.equals(target)).findFirst().orElse(null);
             if (entry == null) {
-                Minecraft.getInstance().gui.setScreen(ownerScreen);
+                Minecraft.getInstance().setScreen(ownerScreen);
                 return;
             }
             int x = width / 2 - 105;
@@ -324,34 +324,34 @@ final class PackManagerScreen extends Screen {
                     ? "Disable pack" : "Enable pack");
             addRenderableWidget(Button.builder(Component.literal(toggleLabel), b -> {
                 if (!entry.required) {
-                    Minecraft.getInstance().gui.setScreen(ownerScreen);
+                    Minecraft.getInstance().setScreen(ownerScreen);
                     ownerScreen.togglePack(target);
                 }
             }).bounds(x, y, 210, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Move to folder"), b ->
-                Minecraft.getInstance().gui.setScreen(new PackMoveTargetScreen(this, target)))
+                Minecraft.getInstance().setScreen(new PackMoveTargetScreen(this, target)))
                 .bounds(x, y + 24, 210, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Rename pack"), b ->
-                Minecraft.getInstance().gui.setScreen(new PackRenameScreen(this, target)))
+                Minecraft.getInstance().setScreen(new PackRenameScreen(this, target)))
                 .bounds(x, y + 48, 210, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Delete pack"), b ->
-                Minecraft.getInstance().gui.setScreen(new PackDeleteScreen(this, target)))
+                Minecraft.getInstance().setScreen(new PackDeleteScreen(this, target)))
                 .bounds(x, y + 72, 210, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Open containing folder"), b -> {
-                Minecraft.getInstance().gui.setScreen(owner);
+                Minecraft.getInstance().setScreen(owner);
                 owner.openFolder(target.getParent());
             }).bounds(x, y + 96, 210, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Refresh repository"), b -> {
                 Minecraft.getInstance().getResourcePackRepository().reload();
-                Minecraft.getInstance().gui.setScreen(ownerScreen);
+                Minecraft.getInstance().setScreen(ownerScreen);
                 ownerScreen.refreshScreen();
             }).bounds(x, y + 120, 210, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> Minecraft.getInstance().gui.setScreen(ownerScreen))
+            addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> Minecraft.getInstance().setScreen(ownerScreen))
                 .bounds(x, y + 144, 210, 20).build());
         }
 
         @Override
-        public void onClose() { Minecraft.getInstance().gui.setScreen(ownerScreen); }
+        public void onClose() { Minecraft.getInstance().setScreen(ownerScreen); }
     }
 
     private final class PackMoveTargetScreen extends Screen {
@@ -367,7 +367,7 @@ final class PackManagerScreen extends Screen {
 
         @Override
         protected void init() {
-            addRenderableWidget(Button.builder(Component.literal("Back"), b -> Minecraft.getInstance().gui.setScreen(returnScreen))
+            addRenderableWidget(Button.builder(Component.literal("Back"), b -> Minecraft.getInstance().setScreen(returnScreen))
                 .bounds(8, 8, 72, 20).build());
             int rowHeight = 24;
             int top = 44;
@@ -382,7 +382,7 @@ final class PackManagerScreen extends Screen {
                 int y = top + (i - moveScrollOffset) * rowHeight;
                 String name = root.relativize(folder).toString().replace(java.io.File.separatorChar, '/');
                 addRenderableWidget(Button.builder(Component.literal("▰ " + name), b -> {
-                    Minecraft.getInstance().gui.setScreen(PackManagerScreen.this);
+                    Minecraft.getInstance().setScreen(PackManagerScreen.this);
                     movePack(target, folder);
                 }).bounds(12, y, Math.max(100, width - 24), 20).build());
             }
@@ -403,16 +403,16 @@ final class PackManagerScreen extends Screen {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-            graphics.text(font, "Choose a destination folder", 12, 32, 0xFFFFFFFF);
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            super.render(graphics, mouseX, mouseY, partialTick);
+            graphics.drawString(font, "Choose a destination folder", 12, 32, 0xFFFFFFFF);
             if (folders.stream().noneMatch(folder -> !folder.equals(target.getParent()))) {
-                graphics.text(font, "No destination folders available", 12, 56, 0xFFB8BEC8);
+                graphics.drawString(font, "No destination folders available", 12, 56, 0xFFB8BEC8);
             }
         }
 
         @Override
-        public void onClose() { Minecraft.getInstance().gui.setScreen(returnScreen); }
+        public void onClose() { Minecraft.getInstance().setScreen(returnScreen); }
     }
 
     private final class PackRenameScreen extends Screen {
@@ -434,7 +434,7 @@ final class PackManagerScreen extends Screen {
             addRenderableWidget(nameField);
             addRenderableWidget(Button.builder(Component.literal("Save"), b -> save())
                 .bounds(width / 2 - 105, height / 2 + 18, 100, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> Minecraft.getInstance().gui.setScreen(returnScreen))
+            addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> Minecraft.getInstance().setScreen(returnScreen))
                 .bounds(width / 2 + 5, height / 2 + 18, 100, 20).build());
             setInitialFocus(nameField);
         }
@@ -469,7 +469,7 @@ final class PackManagerScreen extends Screen {
                     .stream().filter(available::contains).toList();
                 repository.setSelected(selected);
                 if (oldSelection.contains(entry.id)) Minecraft.getInstance().reloadResourcePacks();
-                Minecraft.getInstance().gui.setScreen(PackManagerScreen.this);
+                Minecraft.getInstance().setScreen(PackManagerScreen.this);
                 refreshScreen();
             } catch (IOException | SecurityException | IllegalArgumentException exception) {
                 System.err.println("[Resource Organizer] Rename pack failed: " + exception.getMessage());
@@ -477,7 +477,7 @@ final class PackManagerScreen extends Screen {
         }
 
         @Override
-        public void onClose() { Minecraft.getInstance().gui.setScreen(returnScreen); }
+        public void onClose() { Minecraft.getInstance().setScreen(returnScreen); }
     }
 
     private final class PackDeleteScreen extends Screen {
@@ -494,7 +494,7 @@ final class PackManagerScreen extends Screen {
         protected void init() {
             addRenderableWidget(Button.builder(Component.literal("Delete permanently"), b -> confirmDelete())
                 .bounds(width / 2 - 105, height / 2, 130, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> Minecraft.getInstance().gui.setScreen(returnScreen))
+            addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> Minecraft.getInstance().setScreen(returnScreen))
                 .bounds(width / 2 + 30, height / 2, 75, 20).build());
         }
 
@@ -519,7 +519,7 @@ final class PackManagerScreen extends Screen {
                 List<String> retained = selectedBeforeDelete.stream().filter(available::contains).toList();
                 repository.setSelected(retained);
                 if (!retained.equals(selectedBeforeDelete)) Minecraft.getInstance().reloadResourcePacks();
-                Minecraft.getInstance().gui.setScreen(PackManagerScreen.this);
+                Minecraft.getInstance().setScreen(PackManagerScreen.this);
                 refreshScreen();
             } catch (IOException | SecurityException exception) {
                 System.err.println("[Resource Organizer] Delete pack failed: " + exception.getMessage());
@@ -527,6 +527,6 @@ final class PackManagerScreen extends Screen {
         }
 
         @Override
-        public void onClose() { Minecraft.getInstance().gui.setScreen(returnScreen); }
+        public void onClose() { Minecraft.getInstance().setScreen(returnScreen); }
     }
 }
