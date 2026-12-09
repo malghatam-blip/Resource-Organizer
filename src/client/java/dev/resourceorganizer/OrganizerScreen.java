@@ -368,7 +368,9 @@ public final class OrganizerScreen extends Screen {
     }
 
     private void renameFolder(Path folder) {
-        if (isInsideRoot(folder)) Minecraft.getInstance().gui.setScreen(new RenameScreen(this, folder));
+        if (isInsideRoot(folder) && Files.isDirectory(folder) && !Files.isSymbolicLink(folder)) {
+            Minecraft.getInstance().gui.setScreen(new RenameScreen(this, folder));
+        }
     }
 
     private void deleteFolder(Path folder) {
