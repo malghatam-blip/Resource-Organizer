@@ -67,7 +67,7 @@ final class PackFolderIndex {
 
     private static boolean matchesFolderOrPack(Path folder, Path root, String needle) {
         String relative = root.relativize(folder.toAbsolutePath().normalize())
-            .toString().replace('\\', '/').toLowerCase(Locale.ROOT);
+            .toString().replace(java.io.File.separatorChar, '/').toLowerCase(Locale.ROOT);
         if (relative.contains(needle)) return true;
         try (Stream<Path> paths = Files.walk(folder, MAX_DEPTH)) {
             return paths.filter(path -> !Files.isSymbolicLink(path))
