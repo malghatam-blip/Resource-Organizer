@@ -44,7 +44,7 @@ public final class OrganizerScreen extends Screen {
         search.setResponder(value -> searchQuery = value);
         addRenderableWidget(search);
         addRenderableWidget(Button.builder(Component.literal("Search"), b -> refreshUi())
-            .bounds(left + 174, 60, 64, 20).build());
+            .bounds(left + 276, 60, 64, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Sort: " + config.sortLabel()), b -> cycleSort())
             .bounds(left + 246, 34, 144, 20).build());
         addRenderableWidget(Button.builder(Component.literal("+ New Folder"), b -> createFolder())
