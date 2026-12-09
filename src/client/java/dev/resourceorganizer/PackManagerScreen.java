@@ -258,12 +258,16 @@ final class PackManagerScreen extends Screen {
         graphics.text(font, "Folders — drop a pack here to move it", Math.max(140, width / 2 + 6), 34, 0xFFB8BEC8);
         for (Map.Entry<Path, Rect> entry : folderRects.entrySet()) {
             Rect rect = entry.getValue();
-            int color = 0xFF65D68A;
+            int color = owner.folderColor(entry.getKey());
+            graphics.fill(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height, (color & 0x00FFFFFF) | 0x33000000);
+            graphics.fill(rect.x, rect.y, rect.x + 3, rect.y + rect.height, color);
+            graphics.fill(rect.x + 6, rect.y + 5, rect.x + 16, rect.y + 15, color);
             if (entry.getKey().equals(dropTarget)) {
-                graphics.fill(rect.x, rect.y, rect.x + rect.width, rect.y + 2, color);
-                graphics.fill(rect.x, rect.y + rect.height - 2, rect.x + rect.width, rect.y + rect.height, color);
-                graphics.fill(rect.x, rect.y, rect.x + 2, rect.y + rect.height, color);
-                graphics.fill(rect.x + rect.width - 2, rect.y, rect.x + rect.width, rect.y + rect.height, color);
+                int border = 0xFF65D68A;
+                graphics.fill(rect.x, rect.y, rect.x + rect.width, rect.y + 2, border);
+                graphics.fill(rect.x, rect.y + rect.height - 2, rect.x + rect.width, rect.y + rect.height, border);
+                graphics.fill(rect.x, rect.y, rect.x + 2, rect.y + rect.height, border);
+                graphics.fill(rect.x + rect.width - 2, rect.y, rect.x + rect.width, rect.y + rect.height, border);
             }
         }
         if (draggedPack != null) {
