@@ -134,7 +134,7 @@ final class PackFolderIndex {
                         count += countPacksIn(child, true, depth + 1);
                     }
                 } else if (Files.isRegularFile(child)
-                    && child.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")) {
+                    && child.getFileName().toString().endsWith(".zip")) {
                     count++;
                 }
             }
@@ -165,14 +165,15 @@ final class PackFolderIndex {
                 if (Files.isSymbolicLink(child) || child.getFileName().toString().startsWith(".")
                     || !isSafeChildOrRoot(root, child)) continue;
 
-                String name = child.getFileName().toString().toLowerCase(Locale.ROOT);
+                String fileName = child.getFileName().toString();
+                String name = fileName.toLowerCase(Locale.ROOT);
                 if (Files.isDirectory(child)) {
                     if (Files.isRegularFile(child.resolve("pack.mcmeta"))) {
                         containsMatchingPack |= name.contains(needle);
                     } else {
                         containsMatchingPack |= collectSearchMatches(child, root, needle, depth + 1, matches);
                     }
-                } else if (Files.isRegularFile(child) && name.endsWith(".zip") && name.contains(needle)) {
+                } else if (Files.isRegularFile(child) && fileName.endsWith(".zip") && name.contains(needle)) {
                     containsMatchingPack = true;
                 }
             }
