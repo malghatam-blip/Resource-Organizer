@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.Path;
 import java.util.Properties;
 import java.util.List;
@@ -134,13 +136,29 @@ public final class OrganizerConfig {
     }
 
     private void save() {
+        Path temporary = null;
         try {
             Files.createDirectories(file.getParent());
-            try (OutputStream out = Files.newOutputStream(file)) {
+            temporary = Files.createTempFile(file.getParent(), "resource-organizer-", ".tmp");
+            try (OutputStream out = Files.newOutputStream(temporary)) {
                 values.store(out, "Resource Organizer settings");
+            }
+            try {
+                Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException exception) {
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException | SecurityException exception) {
             System.err.println("[Resource Organizer] Could not save settings: " + exception.getMessage());
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException | SecurityException exception) {
+                    System.err.println("[Resource Organizer] Could not clean temporary settings file: "
+                        + exception.getMessage());
+                }
+            }
         }
     }
 }
