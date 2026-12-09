@@ -92,6 +92,55 @@ class PackFolderIndexTest {
         ), PackFolderIndex.rewriteNestedPackIds(selected, root, source, destination));
     }
 
+
+    @Test
+    void recursiveSearchStaysInsideTheCurrentFolder() throws IOException {
+        Path root = Files.createDirectory(temporaryDirectory.resolve("resourcepacks"));
+        Path current = Files.createDirectory(root.resolve("Current"));
+        Path other = Files.createDirectory(root.resolve("Other"));
+        Path currentMatch = Files.createDirectory(current.resolve("Blue"));
+        Path otherMatch = Files.createDirectory(other.resolve("Blue"));
+        Files.writeString(currentMatch.resolve("pack.zip"), "test");
+        Files.writeString(otherMatch.resolve("pack.zip"), "test");
+
+        List<Path> matches = PackFolderIndex.findFolders(root, current, "blue", true, "NAME_ASC");
+
+        assertEquals(List.of(currentMatch), matches);
+        assertFalse(matches.contains(otherMatch));
+    }
+
+    @Test
+    void packCountingIgnoresHiddenPacksAndFolders() throws IOException {
+        Path root = Files.createDirectory(temporaryDirectory.resolve("resourcepacks"));
+        Path folder = Files.createDirectory(root.resolve("Category"));
+        Files.writeString(folder.resolve("visible.zip"), "test");
+        Files.writeString(folder.resolve(".hidden.zip"), "test");
+        Path hiddenFolder = Files.createDirectory(folder.resolve(".hidden"));
+        Path hiddenDirectoryPack = Files.createDirectory(hiddenFolder.resolve("HiddenPack"));
+        Files.writeString(hiddenDirectoryPack.resolve("pack.mcmeta"), "{}");
+
+        assertEquals(1, PackFolderIndex.countPacks(folder, true));
+        assertEquals(1, PackFolderIndex.countPacks(folder, false));
+    }
+
+    @Test
+    void unsafeIdRewritePathsLeaveSelectionsUnchanged() {
+        Path root = temporaryDirectory.resolve("resourcepacks");
+        List<String> selected = List.of("resource-organizer/Category/pack.zip");
+
+        assertEquals(selected, PackFolderIndex.rewriteNestedPackIds(
+            selected, root, root.resolve("../outside"), root.resolve("Moved")
+        ));
+    }
+
+    @Test
+    void rejectsDriveQualifiedRenameSegments() {
+        assertFalse(PackFolderIndex.isSafeSingleSegment("C:outside"));
+        assertFalse(PackFolderIndex.isSafeSingleSegment("../outside"));
+        assertFalse(PackFolderIndex.isSafeSingleSegment("folder\\child"));
+        assertTrue(PackFolderIndex.isSafeSingleSegment("Blue Packs"));
+    }
+
     @Test
     void ignoresHiddenFolders() throws IOException {
         Path root = Files.createDirectory(temporaryDirectory.resolve("resourcepacks"));
