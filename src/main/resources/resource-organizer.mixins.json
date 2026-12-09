@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "MinecraftMixin",
-    "PackRepositoryAccessor"
+    "PackRepositoryAccessor",
+    "PackSelectionModelMixin",
+    "TransferableSelectionListPackEntryMixin"
   ],
   "injectors": {
     "defaultRequire": 1
