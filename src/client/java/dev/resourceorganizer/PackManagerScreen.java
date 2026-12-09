@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -49,6 +50,9 @@ final class PackManagerScreen extends Screen {
         packRects.clear();
         folderRects.clear();
         refreshData();
+        Set<String> selectedIds = new HashSet<>(
+            Minecraft.getInstance().getResourcePackRepository().getSelectedIds()
+        );
         addRenderableWidget(Button.builder(Component.literal("Back"), b -> Minecraft.getInstance().gui.setScreen(owner))
             .bounds(8, 8, 72, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> {
@@ -71,8 +75,7 @@ final class PackManagerScreen extends Screen {
             int y = top + (i - scrollOffset) * rowHeight;
             Rect rect = new Rect(leftX, y, panelWidth, 20);
             packRects.put(entry.path, rect);
-            boolean active = Minecraft.getInstance().getResourcePackRepository()
-                .getSelectedIds().contains(entry.id);
+            boolean active = selectedIds.contains(entry.id);
             String label = (active ? "✓ " : "○ ") + entry.path.getFileName();
             if (entry.required) label += " [Required]";
             addRenderableWidget(Button.builder(Component.literal(label), b -> {})
