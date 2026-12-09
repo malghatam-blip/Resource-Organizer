@@ -39,7 +39,7 @@ jobs:
           values = {
               "minecraft_version": "26.2",
               "loader_version": "0.19.3",
-              "loom_version": "1.17",
+              "loom_version": "1.17-SNAPSHOT",
               "mod_version": "1.2.2+26.2",
               "fabric_version": "0.161.1+26.2",
               "java_version": "25",
@@ -62,6 +62,15 @@ jobs:
           metadata["depends"]["java"] = ">=25"
           metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
           PY
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.6.1'
 
       - name: Build and run available tests
         run: gradle build --no-daemon --stacktrace
