@@ -82,7 +82,7 @@ public final class OrganizerScreen extends Screen {
         for (int i = scrollOffset; i < folders.size() && i < scrollOffset + visibleRows; i++) {
             Path folder = folders.get(i);
             String relativeName = root.relativize(folder.toAbsolutePath().normalize()).toString()
-                .replace('\\', '/');
+                .replace(java.io.File.separatorChar, '/');
             if (relativeName.length() > 32) relativeName = "…" + relativeName.substring(relativeName.length() - 31);
             String label = "Folder: " + relativeName + " (" + countPacks(folder) + ")";
             int color = OrganizerConfig.COLOR_VALUES[config.colorIndex(folder)];
