@@ -26,18 +26,21 @@ final class OrganizerConfig {
         try {
             Files.createDirectories(file.getParent());
             if (Files.exists(file)) {
-                try (InputStream in = Files.newInputStream(file)) {
-                    values.load(in);
-                }
+                try (InputStream in = Files.newInputStream(file)) { values.load(in); }
             }
-        } catch (IOException exception) {
+        } catch (IOException | IllegalArgumentException exception) {
             System.err.println("[Resource Organizer] Could not load settings: " + exception.getMessage());
+            values.clear();
         }
     }
 
     int colorIndex(Path folder) {
-        return Math.max(0, Math.min(COLORS.length - 1,
-            Integer.parseInt(values.getProperty(key(folder), "0"))));
+        try {
+            int index = Integer.parseInt(values.getProperty(key(folder), "0"));
+            return Math.max(0, Math.min(COLORS.length - 1, index));
+        } catch (NumberFormatException exception) {
+            return 0;
+        }
     }
 
     void setColor(Path folder, int index) {
@@ -46,31 +49,55 @@ final class OrganizerConfig {
     }
 
     String sortMode() {
-        return values.getProperty("sort", "NAME_ASC");
+        String mode = values.getProperty("sort", "NAME_ASC");
+        return switch (mode) {
+            case "NAME_ASC", "NAME_DESC", "NEWEST", "OLDEST" -> mode;
+            default -> "NAME_ASC";
+        };
+    }
+
+    String sortLabel() {
+        return switch (sortMode()) {
+            case "NAME_DESC" -> "Name Z-A";
+            case "NEWEST" -> "Date Newest";
+            case "OLDEST" -> "Date Oldest";
+            default -> "Name A-Z";
+        };
     }
 
     void setSortMode(String mode) {
-        values.setProperty("sort", mode);
-        save();
+        if (mode.equals("NAME_ASC") || mode.equals("NAME_DESC") || mode.equals("NEWEST") || mode.equals("OLDEST")) {
+            values.setProperty("sort", mode);
+            save();
+        }
     }
 
-    boolean hideDefaults() { return Boolean.parseBoolean(values.getProperty("hideDefaults", "false")); }
-    boolean hideWarnings() { return Boolean.parseBoolean(values.getProperty("hideWarnings", "false")); }
-    boolean searchFolders() { return Boolean.parseBoolean(values.getProperty("searchFolders", "true")); }
+    boolean hideDefaults() { return getBoolean("hideDefaults"); }
+    boolean hideWarnings() { return getBoolean("hideWarnings"); }
+    boolean searchFolders() { return getBoolean("searchFolders"); }
+
+    boolean getBoolean(String key) {
+        String fallback = key.equals("searchFolders") ? "true" : "false";
+        return Boolean.parseBoolean(values.getProperty(key, fallback));
+    }
 
     void toggle(String key) {
-        values.setProperty(key, Boolean.toString(!Boolean.parseBoolean(values.getProperty(key, "false"))));
+        if (!key.equals("hideDefaults") && !key.equals("hideWarnings") && !key.equals("searchFolders")) return;
+        values.setProperty(key, Boolean.toString(!getBoolean(key)));
         save();
     }
 
     private String key(Path path) {
-        return "folder." + file.getParent().getParent().relativize(path.toAbsolutePath().normalize())
-            .toString().replace('\\', '/');
+        Path normalized = path.toAbsolutePath().normalize();
+        return "folder." + normalized.toString().replace('\\', '/').replace(':', '_');
     }
 
     private void save() {
-        try (OutputStream out = Files.newOutputStream(file)) {
-            values.store(out, "Resource Organizer settings");
+        try {
+            Files.createDirectories(file.getParent());
+            try (OutputStream out = Files.newOutputStream(file)) {
+                values.store(out, "Resource Organizer settings");
+            }
         } catch (IOException exception) {
             System.err.println("[Resource Organizer] Could not save settings: " + exception.getMessage());
         }
