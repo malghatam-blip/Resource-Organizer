@@ -287,18 +287,11 @@ public final class OrganizerScreen extends Screen {
 
     private void refreshNestedPackIds(List<String> selectedBeforeMove, Path source, Path destination) {
         var repository = Minecraft.getInstance().getResourcePackRepository();
-        String oldPrefix = "resource-organizer/" + root.relativize(source.toAbsolutePath().normalize())
-            .toString().replace(java.io.File.separatorChar, '/');
-        String newPrefix = "resource-organizer/" + root.relativize(destination.toAbsolutePath().normalize())
-            .toString().replace(java.io.File.separatorChar, '/');
         repository.reload();
         java.util.Set<String> available = repository.getAvailablePacks().stream()
             .map(Pack::getId).collect(java.util.stream.Collectors.toSet());
-        List<String> rewritten = selectedBeforeMove.stream().map(id -> {
-            if (id.equals(oldPrefix)) return newPrefix;
-            if (id.startsWith(oldPrefix + "/")) return newPrefix + id.substring(oldPrefix.length());
-            return id;
-        }).filter(available::contains).toList();
+        List<String> rewritten = PackFolderIndex.rewriteNestedPackIds(selectedBeforeMove, root, source, destination)
+            .stream().filter(available::contains).toList();
         repository.setSelected(rewritten);
         Minecraft.getInstance().reloadResourcePacks();
     }
