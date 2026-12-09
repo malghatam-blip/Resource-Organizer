@@ -297,9 +297,15 @@ public final class OrganizerScreen extends Screen {
     }
 
     void openFolder(Path folder) {
-        if (isInsideRoot(folder) && Files.isDirectory(folder) && !Files.isSymbolicLink(folder)) {
-            current = folder.toAbsolutePath().normalize();
+        Path normalized = folder.toAbsolutePath().normalize();
+        if (!(normalized.equals(root) || isInsideRoot(normalized))
+            || !Files.isDirectory(normalized) || Files.isSymbolicLink(normalized)) return;
+        try {
+            if (!normalized.toRealPath().startsWith(root.toRealPath())) return;
+            current = normalized;
             refreshUi();
+        } catch (IOException | SecurityException exception) {
+            System.err.println("[Resource Organizer] Could not open folder: " + exception.getMessage());
         }
     }
 
