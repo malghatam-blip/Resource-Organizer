@@ -38,6 +38,7 @@ final class PackFolderIndex {
                 .filter(path -> !Files.isSymbolicLink(path))
                 .filter(path -> !path.getFileName().toString().startsWith("."))
                 .filter(path -> !Files.isRegularFile(path.resolve("pack.mcmeta")))
+                .filter(path -> !isInsideDirectoryPack(safeRoot, path))
                 .filter(path -> isSafeChildOrRoot(safeRoot, path))
                 .filter(path -> recursive && !needle.isEmpty()
                     ? matchesFolderOrPack(path, safeRoot, needle)
@@ -58,6 +59,7 @@ final class PackFolderIndex {
             return (int) paths
                 .filter(path -> !path.equals(folder))
                 .filter(path -> !Files.isSymbolicLink(path))
+                .filter(path -> !isInsideDirectoryPack(folder.toAbsolutePath().normalize(), path))
                 .filter(path -> (Files.isDirectory(path) && Files.isRegularFile(path.resolve("pack.mcmeta")))
                     || (Files.isRegularFile(path)
                         && path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")))
@@ -73,6 +75,7 @@ final class PackFolderIndex {
         if (relative.contains(needle)) return true;
         try (Stream<Path> paths = Files.walk(folder, MAX_DEPTH)) {
             return paths.filter(path -> !Files.isSymbolicLink(path))
+                .filter(path -> !isInsideDirectoryPack(folder, path))
                 .filter(Files::isRegularFile)
                 .anyMatch(path -> {
                     String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
@@ -82,6 +85,16 @@ final class PackFolderIndex {
         } catch (IOException | SecurityException exception) {
             return false;
         }
+    }
+
+    private static boolean isInsideDirectoryPack(Path root, Path candidate) {
+        Path parent = candidate.toAbsolutePath().normalize().getParent();
+        while (parent != null && parent.startsWith(root.toAbsolutePath().normalize())) {
+            if (Files.isRegularFile(parent.resolve("pack.mcmeta"))) return true;
+            if (parent.equals(root.toAbsolutePath().normalize())) break;
+            parent = parent.getParent();
+        }
+        return false;
     }
 
     private static boolean isSafeChildOrRoot(Path root, Path candidate) {
