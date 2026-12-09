@@ -23,6 +23,7 @@ public final class OrganizerScreen extends Screen {
     private EditBox search;
     private String searchQuery = "";
     private List<Path> folders = List.of();
+    private int scrollOffset = 0;
 
     public OrganizerScreen(Screen parent, Path resourcePackDirectory) {
         super(Component.literal("Resource Organizer"));
@@ -37,84 +38,99 @@ public final class OrganizerScreen extends Screen {
 
     @Override
     protected void init() {
-        int left = Math.max(12, (width - 390) / 2);
-        search = new EditBox(font, left, 34, 210, 20, Component.literal("Search folders"));
-        search.setHint(Component.literal("Search folders..."));
+        int rowWidth = Math.max(240, Math.min(390, width - 16));
+        int left = Math.max(8, (width - rowWidth) / 2);
+        int searchWidth = Math.max(90, rowWidth - 148);
+
+        search = new EditBox(font, left, 34, searchWidth, 20, Component.literal("Search folders"));
+        search.setHint(Component.literal("Search folders and packs..."));
         search.setValue(searchQuery);
         search.setResponder(value -> searchQuery = value);
         addRenderableWidget(search);
-        addRenderableWidget(Button.builder(Component.literal("Search"), b -> refreshUi())
-            .bounds(left + 276, 60, 64, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Sort: " + config.sortLabel()), b -> cycleSort())
-            .bounds(left + 246, 34, 144, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("+ New Folder"), b -> createFolder())
-            .bounds(left, 60, 105, 20).build());
+            .bounds(left + rowWidth - 140, 34, 140, 20).build());
+
+        int controlsY = 60;
+        int gap = 4;
+        int createWidth = 94;
+        int backWidth = 68;
+        int optionsWidth = 74;
+        int searchButtonWidth = 60;
+        int controlsWidth = createWidth + backWidth + optionsWidth + searchButtonWidth + gap * 3;
+        int controlsLeft = left + Math.max(0, (rowWidth - controlsWidth) / 2);
+        addRenderableWidget(Button.builder(Component.literal("+ Folder"), b -> createFolder())
+            .bounds(controlsLeft, controlsY, createWidth, 20).build());
         addRenderableWidget(Button.builder(Component.literal("← Back"), b -> goBack())
-            .bounds(left + 110, 60, 75, 20).build());
+            .bounds(controlsLeft + createWidth + gap, controlsY, backWidth, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Options"), b -> openOptions())
-            .bounds(left + 190, 60, 80, 20).build());
+            .bounds(controlsLeft + createWidth + backWidth + gap * 2, controlsY, optionsWidth, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Search"), b -> {
+            scrollOffset = 0;
+            refreshUi();
+        }).bounds(controlsLeft + createWidth + backWidth + optionsWidth + gap * 3,
+            controlsY, searchButtonWidth, 20).build());
 
         refreshFolders();
-        int y = 92;
-        for (Path folder : folders) {
-            if (y > height - 54) break;
-            String label = "Folder: " + folder.getFileName() + " (" + countDirectPacks(folder) + ")";
-            addRenderableWidget(Button.builder(Component.literal(label), b -> openFolder(folder))
-                .bounds(left, y, 174, 20).build());
-            addRenderableWidget(Button.builder(Component.literal(OrganizerConfig.COLORS[config.colorIndex(folder)]),
-                    b -> { config.setColor(folder, config.colorIndex(folder) + 1); refreshUi(); })
-                .bounds(left + 180, y, 64, 20).build());
+        int rowHeight = 24;
+        int listTop = 92;
+        int listBottom = Math.max(listTop + rowHeight, height - 48);
+        int visibleRows = Math.max(1, (listBottom - listTop) / rowHeight);
+        int maxScroll = Math.max(0, folders.size() - visibleRows);
+        scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
+
+        int folderWidth = Math.max(80, rowWidth - 170);
+        int y = listTop;
+        for (int i = scrollOffset; i < folders.size() && i < scrollOffset + visibleRows; i++) {
+            Path folder = folders.get(i);
+            String relativeName = root.relativize(folder.toAbsolutePath().normalize()).toString()
+                .replace('\\\\', '/');
+            if (relativeName.length() > 32) relativeName = "…" + relativeName.substring(relativeName.length() - 31);
+            String label = "Folder: " + relativeName + " (" + countPacks(folder) + ")";
+            int color = OrganizerConfig.COLOR_VALUES[config.colorIndex(folder)];
+            addRenderableWidget(Button.builder(Component.literal(label).withStyle(style -> style.withColor(color)),
+                    b -> openFolder(folder))
+                .bounds(left, y, folderWidth, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Color"), b -> {
+                    config.setColor(folder, config.colorIndex(folder) + 1);
+                    refreshUi();
+                }).bounds(left + folderWidth + 4, y, 48, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Rename"), b -> renameFolder(folder))
-                .bounds(left + 250, y, 68, 20).build());
+                .bounds(left + folderWidth + 56, y, 52, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Delete"), b -> deleteFolder(folder))
-                .bounds(left + 324, y, 66, 20).build());
-            y += 24;
+                .bounds(left + folderWidth + 112, y, 52, 20).build());
+            y += rowHeight;
         }
-        addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
-            .bounds(width / 2 - 50, height - 30, 100, 20).build());
+
+        String position = folders.isEmpty() ? "No folders found"
+            : "Folders " + (scrollOffset + 1) + "–" + Math.min(folders.size(), scrollOffset + visibleRows)
+                + " of " + folders.size() + " · Scroll to browse";
+        addRenderableWidget(Button.builder(Component.literal(position), b -> {})
+            .bounds(left, height - 30, rowWidth, 20).build());
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (folders.isEmpty()) return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        int rowHeight = 24;
+        int listTop = 92;
+        int listBottom = Math.max(listTop + rowHeight, height - 48);
+        int visibleRows = Math.max(1, (listBottom - listTop) / rowHeight);
+        int maxScroll = Math.max(0, folders.size() - visibleRows);
+        int next = Math.max(0, Math.min(maxScroll, scrollOffset - (int) Math.signum(verticalAmount) * 3));
+        if (next == scrollOffset) return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        scrollOffset = next;
+        refreshUi();
+        return true;
     }
 
     private void refreshFolders() {
-        if (!Files.isDirectory(current) || !current.toAbsolutePath().normalize().startsWith(root)) {
-            current = root;
-        }
-        String query = searchQuery.trim().toLowerCase(Locale.ROOT);
-        try (Stream<Path> stream = Files.list(current)) {
-            Comparator<Path> comparator = switch (config.sortMode()) {
-                case "NAME_DESC" -> Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT), Comparator.reverseOrder());
-                case "NEWEST" -> Comparator.comparingLong(this::modified).reversed();
-                case "OLDEST" -> Comparator.comparingLong(this::modified);
-                default -> Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT));
-            };
-            folders = stream.filter(Files::isDirectory)
-                .filter(p -> !Files.isSymbolicLink(p))
-                .filter(p -> !p.getFileName().toString().startsWith("."))
-                .filter(p -> query.isEmpty() || p.getFileName().toString().toLowerCase(Locale.ROOT).contains(query))
-                .filter(this::isInsideRoot)
-                .sorted(comparator).toList();
-        } catch (IOException exception) {
-            folders = List.of();
-            System.err.println("[Resource Organizer] Could not list folders: " + exception.getMessage());
-        }
+        folders = PackFolderIndex.findFolders(
+            root, current, searchQuery, config.searchFolders(), config.sortMode()
+        );
     }
 
-    private boolean isInsideRoot(Path path) {
-        Path normalized = path.toAbsolutePath().normalize();
-        return normalized.startsWith(root) && !normalized.equals(root);
-    }
-
-    private long modified(Path path) {
-        try { return Files.getLastModifiedTime(path).toMillis(); }
-        catch (IOException ignored) { return 0L; }
-    }
-
-    private int countDirectPacks(Path folder) {
-        try (Stream<Path> stream = Files.list(folder)) {
-            return (int) stream.filter(p -> !Files.isSymbolicLink(p))
-                .filter(p -> (Files.isDirectory(p) && Files.isRegularFile(p.resolve("pack.mcmeta")))
-                    || (Files.isRegularFile(p) && p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")))
-                .count();
-        } catch (IOException ignored) { return 0; }
+    private int countPacks(Path folder) {
+        return PackFolderIndex.countPacks(folder, true);
     }
 
     private void openFolder(Path folder) {
