@@ -22,10 +22,10 @@ jobs:
           gradle-version: '9.6.1'
       - name: Build mod
         run: gradle build --no-daemon
-      - name: Upload mod JAR
+      - name: Upload installable Fabric mod
         uses: actions/upload-artifact@v7
         with:
-          name: resource-organizer
+          name: resource-organizer-fabric-mod-26.2
           path: |
             build/libs/*.jar
             !build/libs/*-dev.jar
