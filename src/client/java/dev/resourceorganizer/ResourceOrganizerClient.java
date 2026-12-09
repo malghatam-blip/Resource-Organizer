@@ -10,6 +10,8 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 public final class ResourceOrganizerClient implements ClientModInitializer {
     private static final int BUTTON_WIDTH = 86;
@@ -59,7 +61,12 @@ public final class ResourceOrganizerClient implements ClientModInitializer {
                 positions.add(new int[]{x, y});
             }
         }
-        return positions.stream().distinct().toArray(int[][]::new);
+        Set<String> seen = new HashSet<>();
+        List<int[]> unique = new ArrayList<>();
+        for (int[] position : positions) {
+            if (seen.add(position[0] + ":" + position[1])) unique.add(position);
+        }
+        return unique.toArray(int[][]::new);
     }
 
     private static boolean overlapsWidget(
