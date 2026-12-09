@@ -337,6 +337,7 @@ final class PackManagerScreen extends Screen {
     private final class PackMoveTargetScreen extends Screen {
         private final Screen returnScreen;
         private final Path target;
+        private int moveScrollOffset;
 
         PackMoveTargetScreen(Screen returnScreen, Path target) {
             super(Component.literal("Move pack to folder"));
@@ -352,10 +353,10 @@ final class PackManagerScreen extends Screen {
             int top = 44;
             int visibleRows = Math.max(1, (height - top - 12) / rowHeight);
             int maxScroll = Math.max(0, folders.size() - visibleRows);
-            scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
-            for (int i = scrollOffset; i < Math.min(folders.size(), scrollOffset + visibleRows); i++) {
+            moveScrollOffset = Math.max(0, Math.min(moveScrollOffset, maxScroll));
+            for (int i = moveScrollOffset; i < Math.min(folders.size(), moveScrollOffset + visibleRows); i++) {
                 Path folder = folders.get(i);
-                int y = top + (i - scrollOffset) * rowHeight;
+                int y = top + (i - moveScrollOffset) * rowHeight;
                 String name = root.relativize(folder).toString().replace(java.io.File.separatorChar, '/');
                 addRenderableWidget(Button.builder(Component.literal("▰ " + name), b -> {
                     Minecraft.getInstance().gui.setScreen(PackManagerScreen.this);
@@ -368,9 +369,9 @@ final class PackManagerScreen extends Screen {
         public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
             int visibleRows = Math.max(1, (height - 56) / 24);
             int maxScroll = Math.max(0, folders.size() - visibleRows);
-            int next = Math.max(0, Math.min(maxScroll, scrollOffset - (int) Math.signum(verticalAmount) * 3));
-            if (next == scrollOffset) return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
-            scrollOffset = next;
+            int next = Math.max(0, Math.min(maxScroll, moveScrollOffset - (int) Math.signum(verticalAmount) * 3));
+            if (next == moveScrollOffset) return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+            moveScrollOffset = next;
             clearWidgets();
             init();
             return true;
