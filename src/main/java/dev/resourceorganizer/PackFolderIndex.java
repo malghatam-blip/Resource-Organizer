@@ -50,8 +50,9 @@ final class PackFolderIndex {
     }
 
     static List<Path> allFolders(Path root) {
+        if (root == null) return List.of();
         Path safeRoot = root.toAbsolutePath().normalize();
-        if (root == null || !Files.isDirectory(safeRoot) || Files.isSymbolicLink(safeRoot)) return List.of();
+        if (!Files.isDirectory(safeRoot) || Files.isSymbolicLink(safeRoot)) return List.of();
         List<Path> result = new ArrayList<>();
         try {
             collectFolders(safeRoot, safeRoot, 0, result);
@@ -185,9 +186,10 @@ final class PackFolderIndex {
     }
 
     static boolean isSafeChildOrRoot(Path root, Path candidate) {
+        if (root == null || candidate == null) return false;
         Path normalizedRoot = root.toAbsolutePath().normalize();
         Path normalizedCandidate = candidate.toAbsolutePath().normalize();
-        if (root == null || candidate == null || !normalizedCandidate.startsWith(normalizedRoot)) return false;
+        if (!normalizedCandidate.startsWith(normalizedRoot)) return false;
         try {
             return normalizedCandidate.toRealPath().startsWith(normalizedRoot.toRealPath());
         } catch (IOException | SecurityException exception) {
