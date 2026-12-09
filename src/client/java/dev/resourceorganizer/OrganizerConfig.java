@@ -105,6 +105,11 @@ public final class OrganizerConfig {
         String oldKey = key(source);
         String newKey = key(destination);
         String descendantPrefix = oldKey + "/";
+        String newDescendantPrefix = newKey + "/";
+        List<String> staleDestinationSettings = values.stringPropertyNames().stream()
+            .filter(property -> property.equals(newKey) || property.startsWith(newDescendantPrefix))
+            .toList();
+        staleDestinationSettings.forEach(values::remove);
         java.util.Map<String, String> moved = new java.util.LinkedHashMap<>();
         for (String property : values.stringPropertyNames()) {
             if (property.equals(oldKey)) moved.put(newKey, values.getProperty(property));
@@ -117,7 +122,7 @@ public final class OrganizerConfig {
             values.remove(oldProperty);
         }
         moved.forEach(values::setProperty);
-        if (!moved.isEmpty()) save();
+        if (!moved.isEmpty() || !staleDestinationSettings.isEmpty()) save();
     }
 
     void removeFolderSettings(Path folder) {
