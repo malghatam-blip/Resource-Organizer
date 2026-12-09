@@ -58,7 +58,9 @@ public final class OrganizerScreen extends Screen {
                 .bounds(left + 180, y, 64, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Rename"), b -> renameFolder(folder))
                 .bounds(left + 250, y, 68, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Delete"), b -> deleteFolder(folder))\n                .bounds(left + 324, y, 66, 20).build());\n            y += 24;
+            addRenderableWidget(Button.builder(Component.literal("Delete"), b -> deleteFolder(folder))
+                .bounds(left + 324, y, 66, 20).build());
+            y += 24;
         }
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
             .bounds(width / 2 - 50, height - 30, 100, 20).build());
