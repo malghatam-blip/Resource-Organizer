@@ -74,7 +74,7 @@ final class PackFolderIndex {
                 path -> path.getFileName().toString().toLowerCase(Locale.ROOT))).toList()) {
                 if (!Files.isDirectory(child) || Files.isSymbolicLink(child)
                     || child.getFileName().toString().startsWith(".")
-                    || Files.isRegularFile(child.resolve("pack.mcmeta"))
+                    || hasPackMetadata(child)
                     || !isSafeChildOrRoot(root, child)) continue;
                 result.add(child);
                 collectFolders(child, root, depth + 1, result);
@@ -88,7 +88,7 @@ final class PackFolderIndex {
                 .filter(Files::isDirectory)
                 .filter(path -> !Files.isSymbolicLink(path))
                 .filter(path -> !path.getFileName().toString().startsWith("."))
-                .filter(path -> !Files.isRegularFile(path.resolve("pack.mcmeta")))
+                .filter(path -> !hasPackMetadata(path))
                 .filter(path -> isSafeChildOrRoot(folder, path))
                 .toList();
         } catch (IOException | UncheckedIOException | SecurityException exception) {
@@ -133,8 +133,8 @@ final class PackFolderIndex {
             for (Path child : children.toList()) {
                 if (Files.isSymbolicLink(child) || child.getFileName().toString().startsWith(".")) continue;
                 if (Files.isDirectory(child)) {
-                    if (Files.isRegularFile(child.resolve("pack.mcmeta"))) {
-                        count++;
+                    if (hasPackMetadata(child)) {
+                        if (isDirectoryPack(child)) count++;
                     } else if (recursive) {
                         count += countPacksIn(child, true, depth + 1);
                     }
@@ -173,8 +173,8 @@ final class PackFolderIndex {
                 String fileName = child.getFileName().toString();
                 String name = fileName.toLowerCase(Locale.ROOT);
                 if (Files.isDirectory(child)) {
-                    if (Files.isRegularFile(child.resolve("pack.mcmeta"))) {
-                        containsMatchingPack |= name.contains(needle);
+                    if (hasPackMetadata(child)) {
+                        containsMatchingPack |= isDirectoryPack(child) && name.contains(needle);
                     } else {
                         containsMatchingPack |= collectSearchMatches(child, root, needle, depth + 1, matches);
                     }
@@ -192,6 +192,18 @@ final class PackFolderIndex {
             if (relative.contains(needle) || containsMatchingPack) matches.add(folder);
         }
         return containsMatchingPack;
+    }
+
+    static boolean hasPackMetadata(Path directory) {
+        Path metadata = directory.resolve("pack.mcmeta");
+        return Files.isSymbolicLink(metadata)
+            || Files.isRegularFile(metadata, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+    }
+
+    static boolean isDirectoryPack(Path directory) {
+        return Files.isRegularFile(
+            directory.resolve("pack.mcmeta"), java.nio.file.LinkOption.NOFOLLOW_LINKS
+        );
     }
 
     static boolean isSafeSingleSegment(String value) {
