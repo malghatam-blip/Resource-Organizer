@@ -89,7 +89,7 @@ public final class OrganizerScreen extends Screen {
             .bounds(left + actionWidth + actionGap, actionY, actionWidth, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> refreshPackRepository())
             .bounds(left + (actionWidth + actionGap) * 2, actionY, actionWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Manage Packs"), b ->
+        addRenderableWidget(Button.builder(Component.literal("Packs"), b ->
                 Minecraft.getInstance().gui.setScreen(new PackManagerScreen(this, root)))
             .bounds(left + (actionWidth + actionGap) * 3, actionY, actionWidth, 20).build());
 
@@ -101,7 +101,11 @@ public final class OrganizerScreen extends Screen {
         int maxScroll = Math.max(0, folders.size() - visibleRows);
         scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
 
-        int folderWidth = Math.max(80, rowWidth - 170);
+        boolean compact = width < 360;
+        int folderWidth = compact ? Math.max(64, rowWidth - 94) : Math.max(80, rowWidth - 170);
+        int colorButtonWidth = compact ? 24 : 48;
+        int renameButtonWidth = compact ? 24 : 52;
+        int deleteButtonWidth = compact ? 24 : 52;
         int y = listTop;
         folderBounds.clear();
         for (int i = scrollOffset; i < folders.size() && i < scrollOffset + visibleRows; i++) {
@@ -115,14 +119,14 @@ public final class OrganizerScreen extends Screen {
                     b -> openFolder(folder))
                 .bounds(left, y, folderWidth, 20).build());
             folderBounds.put(folder, new FolderBounds(left, y, folderWidth, 20));
-            addRenderableWidget(Button.builder(Component.literal("Color"), b -> {
+            addRenderableWidget(Button.builder(Component.literal(compact ? "●" : "Color"), b -> {
                     config.setColor(folder, config.colorIndex(folder) + 1);
                     refreshUi();
-                }).bounds(left + folderWidth + 4, y, 48, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Rename"), b -> renameFolder(folder))
-                .bounds(left + folderWidth + 56, y, 52, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Delete"), b -> deleteFolder(folder))
-                .bounds(left + folderWidth + 112, y, 52, 20).build());
+                }).bounds(left + folderWidth + 4, y, colorButtonWidth, 20).build());
+            addRenderableWidget(Button.builder(Component.literal(compact ? "R" : "Rename"), b -> renameFolder(folder))
+                .bounds(left + folderWidth + colorButtonWidth + 8, y, renameButtonWidth, 20).build());
+            addRenderableWidget(Button.builder(Component.literal(compact ? "×" : "Delete"), b -> deleteFolder(folder))
+                .bounds(left + folderWidth + colorButtonWidth + renameButtonWidth + 12, y, deleteButtonWidth, 20).build());
             y += rowHeight;
         }
 
