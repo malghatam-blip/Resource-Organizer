@@ -184,7 +184,10 @@ public final class OrganizerScreen extends Screen {
         for (Map.Entry<Path, FolderBounds> entry : folderBounds.entrySet()) {
             FolderBounds bounds = entry.getValue();
             int color = OrganizerConfig.COLOR_VALUES[config.colorIndex(entry.getKey())];
-            graphics.fill(bounds.x + 4, bounds.y + 5, bounds.x + 14, bounds.y + 15, color);
+            graphics.fill(bounds.x, bounds.y, bounds.x + bounds.width, bounds.y + bounds.height,
+                (color & 0x00FFFFFF) | 0x33000000);
+            graphics.fill(bounds.x, bounds.y, bounds.x + 3, bounds.y + bounds.height, color);
+            graphics.fill(bounds.x + 6, bounds.y + 5, bounds.x + 16, bounds.y + 15, color);
             if (entry.getKey().equals(dropTarget)) {
                 int border = 0xFF65D68A;
                 graphics.fill(bounds.x, bounds.y, bounds.x + bounds.width, bounds.y + 2, border);
